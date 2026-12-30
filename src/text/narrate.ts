@@ -1,0 +1,55 @@
+import { DISCUSSION_MS, VOTE_MS } from '../engine/config'
+import type { GameEvent, GameState, Rng } from '../engine/types'
+import { lines, roleIntro, roleNames } from './lines'
+
+export type Message = { to: 'group'; text: string } | { to: 'player'; playerId: string; text: string }
+
+/** Turns one game event into the messages to send. Lobby events are drawn by the lobby screen instead. */
+export function narrate(event: GameEvent, state: GameState, rng: Rng): Message[] {
+  const nameOf = (id: string) => state.players.find(p => p.id === id)?.name ?? 'Someone'
+  const group = (key: keyof typeof lines, values: Record<string, string | number> = {}): Message[] => {
+    const options = lines[key]
+    return [{ to: 'group', text: fill(options[Math.floor(rng() * options.length)]!, values) }]
+  }
+  const dm = (playerId: string, text: string): Message => ({ to: 'player', playerId, text })
+
+  switch (event.type) {
+    case 'started':
+      return group('started')
+    case 'role': {
+      const pack = event.packIds.length ? ` Your pack: ${event.packIds.map(nameOf).join(', ')}.` : ''
+      return [dm(event.playerId, roleIntro[event.role] + pack)]
+    }
+    case 'night':
+      return group('night', { round: event.round })
+    case 'wolf-picked':
+      return event.notifyIds.map(id => dm(id, `${nameOf(event.playerId)} wants to eat ${nameOf(event.targetId)}.`))
+    case 'seer-result':
+      return [dm(event.playerId, `${nameOf(event.targetId)} is ${event.isWolf ? 'a bloody Werewolf' : 'not a Werewolf'}.`)]
+    case 'killed':
+      return group('killed', { name: nameOf(event.playerId), role: roleNames[event.role] })
+    case 'nobody-killed':
+      return group(event.saved ? 'saved' : 'nobodyKilled')
+    case 'discussion':
+      return group('discussion', { seconds: DISCUSSION_MS / 1000 })
+    case 'vote':
+      return group('vote', { seconds: VOTE_MS / 1000 })
+    case 'burned':
+      return group(event.role === 'werewolf' ? 'burnedWolf' : 'burnedVillage', { name: nameOf(event.playerId), role: roleNames[event.role] })
+    case 'nobody-burned':
+      return group('nobodyBurned')
+    case 'removed':
+      return group('removed', { name: nameOf(event.playerId), role: roleNames[event.role] })
+    case 'ended': {
+      const [message] = group(event.winner === 'village' ? 'villageWins' : event.winner === 'wolves' ? 'wolvesWin' : 'abandoned')
+      const roles = event.results.map(r => `${r.won ? '🏆' : '💀'} ${nameOf(r.playerId)}: ${roleNames[r.role]}`)
+      return [{ to: 'group', text: [message!.text, '', ...roles].join('\n') }]
+    }
+    default:
+      return []
+  }
+}
+
+function fill(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key]))
+}
