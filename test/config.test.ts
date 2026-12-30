@@ -7,8 +7,8 @@ describe('role split', () => {
     [5, 1, 1],
     [6, 1, 1],
     [7, 2, 1],
-    [10, 2, 1],
-    [11, 3, 1],
+    [9, 2, 1],
+    [10, 3, 1],
     [12, 3, 1]
   ])('%i players get %i wolves, 1 seer and %i doctor', (count, wolves, doctors) => {
     const roles = rolesFor(count)

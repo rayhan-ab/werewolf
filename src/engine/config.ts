@@ -16,7 +16,7 @@ export const VOTE_MS = 45 * SECOND
 export function rolesFor(count: number): Role[] {
   if (count < MIN_PLAYERS || count > MAX_PLAYERS) throw new RangeError(`No role split for ${count} players`)
 
-  const wolves = count >= 11 ? 3 : count >= 7 ? 2 : 1
+  const wolves = count >= 10 ? 3 : count >= 7 ? 2 : 1
   const roles: Role[] = [...Array<Role>(wolves).fill('werewolf'), 'seer']
   if (count >= 5) roles.push('doctor')
   while (roles.length < count) roles.push('villager')
