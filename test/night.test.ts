@@ -7,6 +7,7 @@ describe('night', () => {
   it('ends early once every role has picked, and kills the target', () => {
     const step = picks(night(FIVE), [[0, 3], [1, 0], [2, 4]])
     expect(find(step, 'killed')).toMatchObject({ playerId: 'p3', role: 'villager' })
+    expect(types(step)).not.toContain('wolves-split')
     expect(find(step, 'seer-result')).toMatchObject({ targetId: 'p0', isWolf: true })
     expect(step.state.phase).toBe('discussion')
   })
@@ -44,7 +45,10 @@ describe('night', () => {
       let step = ok(applyAction(state, { type: 'pick', playerId: 'p0', phaseId, targetId: 'p4' }, 0, rng))
       expect(find(step, 'wolf-picked')?.notifyIds).toEqual(['p1'])
       step = ok(applyAction(step.state, { type: 'pick', playerId: 'p1', phaseId, targetId: 'p5' }, 0, rng))
-      return find(ok(expirePhase(step.state, phaseId, step.state.deadline!, rng)), 'killed')?.playerId
+      const dawn = ok(expirePhase(step.state, phaseId, step.state.deadline!, rng))
+      const victim = find(dawn, 'killed')?.playerId
+      expect(find(dawn, 'wolves-split')).toMatchObject({ targetId: victim, notifyIds: ['p0', 'p1'] })
+      return victim
     }
     expect(tie(() => 0)).toBe('p4')
     expect(tie(() => 0.99)).toBe('p5')

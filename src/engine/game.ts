@@ -201,9 +201,11 @@ function resolveNight(state: GameState, events: GameEvent[], now: number, rng: R
   const living = state.players.filter(p => p.alive)
   const pickOf = (player: Player) => state.picks[player.id] ?? null
 
-  const wolfPicks = living.filter(p => p.role === 'werewolf').map(pickOf)
+  const wolves = living.filter(p => p.role === 'werewolf')
+  const wolfPicks = wolves.map(pickOf)
   const top = mostPicked(wolfPicks.filter(id => id !== null))
   const targetId = top.length ? top[Math.floor(rng() * top.length)]! : null
+  if (targetId !== null && top.length > 1) events.push({ type: 'wolves-split', targetId, notifyIds: wolves.map(p => p.id) })
 
   const doctors = living.filter(p => p.role === 'doctor')
   const savers = doctors.filter(d => targetId !== null && pickOf(d) === targetId)
