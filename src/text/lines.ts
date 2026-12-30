@@ -1,7 +1,7 @@
 import type { ErrorCode, Role } from '../engine/types'
 
 // Every line the bot can say lives here, so the tone can be reviewed in one place.
-// Swear and roast how people play. Never mock who they are (race, religion, gender, sexuality, disability).
+// No colons in the middle of a sentence. Swear and roast how people play. Never mock who they are (race, religion, gender, sexuality, disability).
 
 export const roleNames: Record<Role, string> = {
   villager: 'Villager',
@@ -94,9 +94,9 @@ export const infoLines = {
   rules: [
     'Wolves eat someone every night. The village burns someone every day.',
     '',
-    'Seer: checks if one player is a Werewolf each night.',
-    'Doctor: protects one player each night, never the same one twice in a row.',
-    'Villager: no powers. Talk, and try not to be wrong all the time.',
+    'The Seer checks if one player is a Werewolf each night.',
+    'The Doctor protects one player each night, never the same one twice in a row.',
+    'Villagers have no powers. Talk, and try not to be wrong all the time.',
     '',
     'The village wins when every wolf is dead. The wolves win when they are half of whoever is left.',
     'Miss two votes in a row and you get kicked out.'
