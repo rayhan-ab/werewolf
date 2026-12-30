@@ -97,11 +97,15 @@ describe('match', () => {
     expect(chat.wakeTime).toBeNull()
   })
 
-  it('tells the victim they were eaten', async () => {
+  it('tells the victim they were eaten, and announces the death apart from the discussion', async () => {
     await startFour()
     await everyoneTaps()
     const victim = chat.state().game!.players.find(p => !p.alive)!
     expect(eaten).toContain(chat.dms(victim.id).at(-1)!.text)
+    const [death, discussion] = chat.group.slice(-2).map(m => m.text)
+    expect(death).toContain(victim.name)
+    expect(discussion).toContain('90 seconds')
+    expect(discussion).not.toContain(victim.name)
   })
 
   it('shows every vote in the group', async () => {

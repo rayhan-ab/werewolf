@@ -1,14 +1,17 @@
 import { MAX_PLAYERS, MIN_PLAYERS } from '../engine/config'
 import { applyAction, createGame, expirePhase, targetsFor } from '../engine/game'
-import type { GameState, Rng, Step } from '../engine/types'
+import type { GameEvent, GameState, Rng, Step } from '../engine/types'
 import { errorLines, lobbyLines, prompts } from '../text/lines'
 import { fill, narrate } from '../text/narrate'
 import { joinLink, pickData, type RoomRequest } from './route'
 import type { Button, Telegram, User } from './types'
 
 /** Telegram allows about 20 messages a minute in a group, so the vote and lobby lists are edited at most this often. */
-const BOARD_EDIT_MS = 3000
+const BOARD_EDIT_MS = 4000
 const FAKE_NAMES = ['Arkan', 'Bryan', 'Citra', 'Daffa', 'Fathir', 'Gavin', 'Keisha', 'Nayla', 'Raka', 'Salsa', 'Vania', 'Zahra']
+
+/** These get a group message of their own. */
+const OPENS_PHASE = new Set<GameEvent['type']>(['night', 'discussion', 'vote', 'ended'])
 
 /** One group message that is edited in place: the join list, or the running vote. */
 interface Board {
@@ -195,18 +198,24 @@ export class Room {
 
   private async announce({ state, events }: Step) {
     const { telegram, rng } = this.options
-    const messages = events.flatMap(event => narrate(event, state, rng))
-    const dms = messages.filter(m => m.to === 'player').filter(m => !isFake(m.playerId))
-    await Promise.all(dms.map(m => telegram.send(m.playerId, m.text)))
-
-    const group = messages.filter(m => m.to === 'group').map(m => m.text)
+    const results: string[] = []
+    const next: string[] = []
+    const dms: Promise<unknown>[] = []
     for (const event of events) {
-      if (event.type === 'extended') group.push(lobbyLines.extended)
-      if (event.type === 'host-changed') group.push(fill(lobbyLines.hostChanged, { name: nameOf(state, event.playerId) }))
+      for (const message of narrate(event, state, rng)) {
+        if (message.to === 'group') (OPENS_PHASE.has(event.type) ? next : results).push(message.text)
+        else if (!isFake(message.playerId)) dms.push(telegram.send(message.playerId, message.text))
+      }
+      if (event.type === 'extended') results.push(lobbyLines.extended)
+      if (event.type === 'host-changed') results.push(fill(lobbyLines.hostChanged, { name: nameOf(state, event.playerId) }))
     }
-    if (!group.length) return
-    if (state.phase === 'vote' && events.some(e => e.type === 'vote')) await this.openBoard('vote', group.join('\n\n'))
-    else await this.sayInGroup(group.join('\n\n'))
+    await Promise.all(dms)
+
+    // Two messages, so a death is not buried under the next phase.
+    if (results.length) await this.sayInGroup(results.join('\n\n'))
+    if (!next.length) return
+    if (events.some(e => e.type === 'vote')) await this.openBoard('vote', next.join('\n\n'))
+    else await this.sayInGroup(next.join('\n\n'))
   }
 
   private async sendPrompts(state: GameState) {
