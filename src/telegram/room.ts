@@ -8,7 +8,7 @@ import type { Button, Telegram, User } from './types'
 
 /** Telegram allows about 20 messages a minute in a group, so the vote and lobby lists are edited at most this often. */
 const BOARD_EDIT_MS = 3000
-const FAKE_NAMES = ['Budi', 'Rina', 'Joko', 'Sari', 'Agus', 'Dewi', 'Tono', 'Wati', 'Eko', 'Lina', 'Hadi']
+const FAKE_NAMES = ['Arkan', 'Bryan', 'Citra', 'Daffa', 'Fathir', 'Gavin', 'Keisha', 'Nayla', 'Raka', 'Salsa', 'Vania', 'Zahra']
 
 /** One group message that is edited in place: the join list, or the running vote. */
 interface Board {

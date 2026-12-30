@@ -12,7 +12,7 @@ describe('route', () => {
   })
 
   it('ignores commands for other bots, normal chat and unknown commands', () => {
-    for (const text of ['/newgame@OtherBot', 'I think it is Budi', '/weather']) expect(say(text)).toEqual({ to: 'nowhere' })
+    for (const text of ['/newgame@OtherBot', 'I think it is Bryan', '/weather']) expect(say(text)).toEqual({ to: 'nowhere' })
   })
 
   it('turns the Join link into a join for the right group', () => {

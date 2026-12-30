@@ -2,7 +2,7 @@ import { playFakeMatch, seededRng } from '../src/engine/fakePlayers'
 import { narrate } from '../src/text/narrate'
 
 // Usage: npm run simulate -- [players] [seed]
-const NAMES = ['Budi', 'Rina', 'Joko', 'Sari', 'Agus', 'Dewi', 'Tono', 'Wati', 'Eko', 'Lina', 'Hadi', 'Maya']
+const NAMES = ['Arkan', 'Bryan', 'Citra', 'Daffa', 'Fathir', 'Gavin', 'Keisha', 'Nayla', 'Raka', 'Salsa', 'Vania', 'Zahra']
 const count = Number(process.argv[2] ?? 7)
 const seed = Number(process.argv[3] ?? Date.now() % 100000)
 if (!Number.isInteger(count) || count < 4 || count > NAMES.length) {
