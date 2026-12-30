@@ -61,6 +61,12 @@ export class FakeChat {
     await this.room.wake()
   }
 
+  /** Lets time run until the current phase is over. */
+  async skipPhase() {
+    const { phaseId } = this.state().game!
+    while (this.state().game?.phaseId === phaseId) await this.nextWake()
+  }
+
   get group() {
     return this.messages.filter(m => m.chatId === GROUP)
   }

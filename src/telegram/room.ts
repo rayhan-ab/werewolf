@@ -238,7 +238,14 @@ export class Room {
     if (state.phase === 'vote') return { text: prompts.vote, buttons: [...buttons, button(prompts.nobody, null)] }
 
     const role = state.players.find(p => p.id === playerId)?.role
-    return { text: role && role !== 'villager' ? prompts[role] : '', buttons }
+    if (!role || role === 'villager') return { text: '', buttons }
+    return { text: [prompts[role], this.promptNote(state, playerId)].filter(Boolean).join('\n\n'), buttons }
+  }
+
+  /** Says why someone is missing from the buttons, so it does not look like they died. */
+  private promptNote({ players, lastProtected }: GameState, playerId: string): string | undefined {
+    const guarded = players.find(p => p.alive && p.id === lastProtected[playerId])
+    return guarded && fill(prompts.protectedLastNight, { name: guarded.name })
   }
 
   private async moveFakePlayers() {

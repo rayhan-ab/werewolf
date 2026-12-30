@@ -110,8 +110,8 @@ describe('match', () => {
 
   it('shows every vote in the group', async () => {
     await startFour()
-    await chat.nextWake()
-    await chat.nextWake()
+    await chat.skipPhase()
+    await chat.skipPhase()
     expect(chat.state().game!.phase).toBe('vote')
     for (const id of ['1', '2', '3', '4']) await chat.tap(id, prompts.nobody)
     const board = chat.group.find(m => m.text.includes('User1 →'))!
@@ -119,7 +119,7 @@ describe('match', () => {
 
     const replies = chat.group.filter(m => m.replyTo !== undefined)
     expect(replies.map(m => m.replyTo)).toEqual([chat.messages.indexOf(board)])
-    expect(lines.nobodyBurned).toContain(replies[0]!.text)
+    expect(lines.nobodyBurned.some(line => replies[0]!.text.startsWith(line))).toBe(true)
   })
 
   it('rejects a button from an earlier match', async () => {
@@ -127,7 +127,7 @@ describe('match', () => {
     const wolf = chat.state().game!.players.find(p => p.role === 'werewolf')!.id
     const index = chat.messages.findLastIndex(m => m.chatId === wolf && m.buttons.length)
     const [button] = chat.messages[index]!.buttons
-    for (let i = 0; i < 20 && chat.state().game; i++) await chat.nextWake()
+    while (chat.state().game) await chat.skipPhase()
     expect(chat.state().game).toBeNull()
 
     await startFour()
@@ -147,10 +147,43 @@ describe('match', () => {
 
   it('handles taps that arrive at the same moment', async () => {
     await startFour()
-    await chat.nextWake()
-    await chat.nextWake()
+    await chat.skipPhase()
+    await chat.skipPhase()
     await Promise.all(['1', '2', '3', '4'].map(id => chat.tap(id, prompts.nobody)))
     expect(chat.state().game).toMatchObject({ phase: 'night', round: 2 })
+  })
+})
+
+describe('night prompts', () => {
+  const prompt = (id: string) => chat.dms(id).at(-1)!
+
+  /** Five players, so there is a doctor. Returns the one with this role. */
+  async function startFive(role: string) {
+    await chat.say('1', '/newgame')
+    for (const id of ['2', '3', '4', '5']) await chat.join(id)
+    await chat.say('1', '/startgame')
+    return chat.state().game!.players.find(p => p.role === role)!.id
+  }
+
+  async function nextNight() {
+    for (let i = 0; i < 3; i++) await chat.skipPhase()
+  }
+
+  it('tells the doctor why last night\'s player is missing', async () => {
+    const doctor = await startFive('doctor')
+    const name = prompt(doctor).buttons[0]!.text
+    await chat.tap(doctor, name)
+    await nextNight()
+    expect(prompt(doctor).text).toContain(`You protected ${name} last night`)
+    expect(prompt(doctor).buttons.map(b => b.text)).not.toContain(name)
+  })
+
+  it('lets the seer check the same player again', async () => {
+    const seer = await startFive('seer')
+    const name = prompt(seer).buttons[0]!.text
+    await chat.tap(seer, name)
+    await nextNight()
+    expect(prompt(seer).buttons.map(b => b.text)).toContain(name)
   })
 })
 

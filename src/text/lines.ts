@@ -52,6 +52,7 @@ export const prompts = {
   seer: 'Who do you want to check?',
   doctor: 'Who do you want to protect?',
   vote: 'Who do you want to burn?',
+  protectedLastNight: 'You protected {name} last night, so pick someone else.',
   nobody: 'Nobody'
 } as const
 
