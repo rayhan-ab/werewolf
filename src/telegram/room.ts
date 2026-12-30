@@ -1,9 +1,9 @@
 import { MAX_PLAYERS, MIN_PLAYERS } from '../engine/config'
-import { applyAction, createGame, expirePhase } from '../engine/game'
+import { applyAction, createGame, expirePhase, targetsFor } from '../engine/game'
 import type { GameState, Rng, Step } from '../engine/types'
 import { errorLines, lobbyLines, prompts } from '../text/lines'
 import { fill, narrate } from '../text/narrate'
-import { joinLink, type RoomRequest } from './route'
+import { joinLink, pickData, type RoomRequest } from './route'
 import type { Button, Telegram, User } from './types'
 
 /** Telegram allows about 20 messages a minute in a group, so the vote and lobby lists are edited at most this often. */
@@ -53,8 +53,9 @@ export class Room {
 
   handle(request: RoomRequest, chatTitle = 'your group'): Promise<void> {
     return this.inOrder(async () => {
-      if (request.type === 'join') await this.join(request.user)
-      else if (request.type === 'command') await this.command(request, chatTitle)
+      if (request.type === 'pick') await this.pick(request)
+      else if (request.type === 'join') await this.join(request.user)
+      else await this.command(request, chatTitle)
     })
   }
 
@@ -132,6 +133,23 @@ export class Room {
     await this.advance(step)
   }
 
+  private async pick(request: Extract<RoomRequest, { type: 'pick' }>) {
+    const { telegram, now, rng } = this.options
+    const { game, matchId } = this.data
+    if (!game || request.matchId !== matchId) return telegram.toast(request.callbackId, errorLines.stale)
+
+    const { phaseId, targetId } = request
+    const step = applyAction(game, { type: 'pick', playerId: request.user.id, phaseId, targetId }, now(), rng)
+    if (step.error) return telegram.toast(request.callbackId, errorLines[step.error])
+
+    await this.keep(step.state)
+    await telegram.toast(request.callbackId)
+    const chosen = targetId === null ? prompts.nobody : nameOf(game, targetId)
+    const { text, buttons } = this.prompt(game, request.user.id)
+    await telegram.edit(request.user.id, request.messageId, `${text}\n\n✅ ${chosen}`, step.state.phaseId === phaseId ? buttons : undefined)
+    await this.advance(step)
+  }
+
   /** Saves a step, then tells everyone what happened. */
   private async advance(step: Step) {
     if (step.error) return
@@ -153,7 +171,9 @@ export class Room {
     await this.announce(step)
     if (state.phase === 'ended') {
       this.data.game = null
+      return
     }
+    if (events.some(e => e.type === 'night' || e.type === 'vote')) await this.sendPrompts(state)
   }
 
   private async announce({ state, events }: Step) {
@@ -170,6 +190,27 @@ export class Room {
     if (!group.length) return
     if (state.phase === 'vote' && events.some(e => e.type === 'vote')) await this.openBoard('vote', group.join('\n\n'))
     else await this.sayInGroup(group.join('\n\n'))
+  }
+
+  private async sendPrompts(state: GameState) {
+    const players = state.players.filter(p => targetsFor(state, p.id).length)
+    await Promise.all(
+      players.map(player => {
+        const { text, buttons } = this.prompt(state, player.id)
+        return this.options.telegram.send(player.id, text, buttons)
+      })
+    )
+  }
+
+  private prompt(state: GameState, playerId: string): { text: string; buttons: Button[] } {
+    const { chatId } = this.options
+    const { matchId } = this.data
+    const button = (text: string, targetId: string | null) => ({ text, data: pickData(chatId, matchId, state.phaseId, targetId) })
+    const buttons = targetsFor(state, playerId).map(p => button(p.name, p.id))
+    if (state.phase === 'vote') return { text: prompts.vote, buttons: [...buttons, button(prompts.nobody, null)] }
+
+    const role = state.players.find(p => p.id === playerId)?.role
+    return { text: role && role !== 'villager' ? prompts[role] : '', buttons }
   }
 
   private updateBoard({ state, events }: Step) {

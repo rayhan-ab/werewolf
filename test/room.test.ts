@@ -1,11 +1,36 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { errorLines, lobbyLines } from '../src/text/lines'
+import { errorLines, lobbyLines, prompts } from '../src/text/lines'
 import { FakeChat, GROUP } from './fakeTelegram'
 
 let chat: FakeChat
 beforeEach(() => {
   chat = new FakeChat()
 })
+
+/** Four real players, just started. */
+async function startFour() {
+  await chat.say('1', '/newgame')
+  for (const id of ['2', '3', '4']) await chat.join(id)
+  await chat.say('1', '/startgame')
+}
+
+/** Everyone who still has buttons in their newest prompt presses the first one. */
+async function everyoneTaps() {
+  const { game } = chat.state()
+  const { phaseId } = game!
+  for (const { id, alive, role } of game!.players) {
+    if (!alive || (game!.phase === 'night' && role === 'villager')) continue
+    if (chat.state().game?.phaseId === phaseId) await chat.tap(id)
+  }
+}
+
+async function playToTheEnd() {
+  for (let i = 0; i < 100 && chat.state().game; i++) {
+    if (chat.state().game!.phase === 'night' || chat.state().game!.phase === 'vote') await everyoneTaps()
+    else await chat.nextWake()
+  }
+  expect(chat.state().game).toBeNull()
+}
 
 describe('lobby', () => {
   it('opens a room with a Join link, and refuses a second one', async () => {
@@ -51,5 +76,65 @@ describe('lobby', () => {
     await chat.say('1', '/newgame')
     await chat.say('1', '/startgame')
     expect(chat.group.at(-1)!.text).toBe(errorLines['not-enough-players'])
+  })
+})
+
+describe('match', () => {
+  it('keeps roles and night prompts out of the group', async () => {
+    await startFour()
+    const { players } = chat.state().game!
+    for (const { id, role } of players) {
+      const prompted = chat.dms(id).some(m => m.buttons.length)
+      expect(prompted).toBe(role !== 'villager')
+    }
+    expect(chat.group.map(m => m.text).join()).not.toMatch(/You're (a|the) /)
+  })
+
+  it('plays from start to finish with real players only', async () => {
+    await startFour()
+    await playToTheEnd()
+    expect(chat.group.at(-1)!.text).toMatch(/🏆/)
+    expect(chat.wakeTime).toBeNull()
+  })
+
+  it('shows every vote in the group', async () => {
+    await startFour()
+    await chat.nextWake()
+    await chat.nextWake()
+    expect(chat.state().game!.phase).toBe('vote')
+    for (const id of ['1', '2', '3', '4']) await chat.tap(id, prompts.nobody)
+    const board = chat.group.find(m => m.text.includes('User1 →'))!
+    for (const id of ['1', '2', '3', '4']) expect(board.text).toContain(`User${id} → Nobody`)
+  })
+
+  it('rejects a button from an earlier match', async () => {
+    await startFour()
+    const wolf = chat.state().game!.players.find(p => p.role === 'werewolf')!.id
+    const index = chat.messages.findLastIndex(m => m.chatId === wolf && m.buttons.length)
+    const [button] = chat.messages[index]!.buttons
+    for (let i = 0; i < 20 && chat.state().game; i++) await chat.nextWake()
+    expect(chat.state().game).toBeNull()
+
+    await startFour()
+    await chat.press(wolf, 'data' in button! ? button.data : '', index)
+    expect(chat.toasts.at(-1)).toBe(errorLines.stale)
+    expect(chat.state().game!.picks).toEqual({})
+  })
+
+  it('continues after a server restart', async () => {
+    await startFour()
+    const before = chat.state()
+    chat.restart()
+    await chat.nextWake()
+    expect(chat.state().matchId).toBe(before.matchId)
+    expect(chat.state().game!.phase).toBe('discussion')
+  })
+
+  it('handles taps that arrive at the same moment', async () => {
+    await startFour()
+    await chat.nextWake()
+    await chat.nextWake()
+    await Promise.all(['1', '2', '3', '4'].map(id => chat.tap(id, prompts.nobody)))
+    expect(chat.state().game).toMatchObject({ phase: 'night', round: 2 })
   })
 })
