@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { errorLines, lobbyLines, prompts } from '../src/text/lines'
+import { eaten, errorLines, lobbyLines, prompts } from '../src/text/lines'
 import { FakeChat, GROUP } from './fakeTelegram'
 
 let chat: FakeChat
@@ -95,6 +95,13 @@ describe('match', () => {
     await playToTheEnd()
     expect(chat.group.at(-1)!.text).toMatch(/🏆/)
     expect(chat.wakeTime).toBeNull()
+  })
+
+  it('tells the victim they were eaten', async () => {
+    await startFour()
+    await everyoneTaps()
+    const victim = chat.state().game!.players.find(p => !p.alive)!
+    expect(eaten).toContain(chat.dms(victim.id).at(-1)!.text)
   })
 
   it('shows every vote in the group', async () => {

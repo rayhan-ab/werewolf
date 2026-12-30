@@ -41,6 +41,12 @@ export const lines = {
   abandoned: ["Everyone left. Nobody wins. Why did you even start this rubbish?"]
 } as const
 
+/** Sent to the victim only. */
+export const eaten = [
+  'You got eaten. Shut up and watch the rest damn it up.',
+  "The wolves had you for dinner. You're dead. No voting, no crying."
+] as const
+
 export const prompts = {
   werewolf: 'Who do you want to eat?',
   seer: 'Who do you want to check?',

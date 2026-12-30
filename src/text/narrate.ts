@@ -1,6 +1,6 @@
 import { DISCUSSION_MS, VOTE_MS } from '../engine/config'
 import type { GameEvent, GameState, Rng } from '../engine/types'
-import { lines, roleIntro, roleNames } from './lines'
+import { eaten, lines, roleIntro, roleNames } from './lines'
 
 export type Message = { to: 'group'; text: string } | { to: 'player'; playerId: string; text: string }
 
@@ -8,8 +8,7 @@ export type Message = { to: 'group'; text: string } | { to: 'player'; playerId: 
 export function narrate(event: GameEvent, state: GameState, rng: Rng): Message[] {
   const nameOf = (id: string) => state.players.find(p => p.id === id)?.name ?? 'Someone'
   const group = (key: keyof typeof lines, values: Record<string, string | number> = {}): Message[] => {
-    const options = lines[key]
-    return [{ to: 'group', text: fill(options[Math.floor(rng() * options.length)]!, values) }]
+    return [{ to: 'group', text: fill(pick(lines[key], rng), values) }]
   }
   const dm = (playerId: string, text: string): Message => ({ to: 'player', playerId, text })
 
@@ -24,10 +23,12 @@ export function narrate(event: GameEvent, state: GameState, rng: Rng): Message[]
       return group('night', { round: event.round })
     case 'wolf-picked':
       return event.notifyIds.map(id => dm(id, `${nameOf(event.playerId)} wants to eat ${nameOf(event.targetId)}.`))
+    case 'wolves-split':
+      return event.notifyIds.map(id => dm(id, `You idiots couldn't agree, so I picked ${nameOf(event.targetId)} for you.`))
     case 'seer-result':
       return [dm(event.playerId, `${nameOf(event.targetId)} is ${event.isWolf ? 'a bloody Werewolf' : 'not a Werewolf'}.`)]
     case 'killed':
-      return group('killed', { name: nameOf(event.playerId), role: roleNames[event.role] })
+      return [...group('killed', { name: nameOf(event.playerId), role: roleNames[event.role] }), dm(event.playerId, pick(eaten, rng))]
     case 'nobody-killed':
       return group(event.saved ? 'saved' : 'nobodyKilled')
     case 'discussion':
@@ -49,6 +50,8 @@ export function narrate(event: GameEvent, state: GameState, rng: Rng): Message[]
       return []
   }
 }
+
+const pick = (options: readonly string[], rng: Rng) => options[Math.floor(rng() * options.length)]!
 
 export function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key]))
