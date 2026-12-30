@@ -1,5 +1,14 @@
-import { EXTEND_MS, LOBBY_MAX_MS, LOBBY_MS, MAX_PLAYERS, MIN_PLAYERS, NIGHT_MS, rolesFor } from './config'
-import type { Action, ErrorCode, GameEvent, GameState, Phase, Player, Rng, Step } from './types'
+import {
+  DISCUSSION_MS,
+  EXTEND_MS,
+  LOBBY_MAX_MS,
+  LOBBY_MS,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  NIGHT_MS,
+  rolesFor
+} from './config'
+import type { Action, ErrorCode, GameEvent, GameState, Phase, Player, Rng, Step, Team } from './types'
 
 const newPlayer = (id: string, name: string): Player => ({ id, name, role: null, alive: true, missedVotes: 0, removed: false })
 
@@ -22,7 +31,7 @@ export function createGame(host: { id: string; name: string }, now: number): Gam
 export function applyAction(current: GameState, action: Action, now: number, rng: Rng): Step {
   const state = structuredClone(current)
   const events: GameEvent[] = []
-  const error = action.type === 'pick' ? 'wrong-phase' : lobbyAction(state, events, action, now, rng)
+  const error = action.type === 'pick' ? pick(state, events, action, now, rng) : lobbyAction(state, events, action, now, rng)
   return error ? { state: current, events: [], error } : { state, events }
 }
 
@@ -37,8 +46,23 @@ export function expirePhase(current: GameState, phaseId: number, now: number, rn
   if (state.phase === 'lobby') {
     if (state.players.length >= MIN_PLAYERS) start(state, events, now, rng)
     else close(state, events, 'not-enough-players')
+  } else if (state.phase === 'night') {
+    resolveNight(state, events, now, rng)
   }
   return { state, events }
+}
+
+/** Who a player may pick right now. Empty when they have nothing to do. */
+export function targetsFor(state: GameState, playerId: string): Player[] {
+  const player = state.players.find(p => p.id === playerId)
+  if (!player?.alive) return []
+  const living = state.players.filter(p => p.alive)
+
+  if (state.phase !== 'night') return []
+  if (player.role === 'werewolf') return living.filter(p => p.role !== 'werewolf')
+  if (player.role === 'seer') return living.filter(p => p.id !== playerId)
+  if (player.role === 'doctor') return living.filter(p => p.id !== state.lastProtected[playerId])
+  return []
 }
 
 function lobbyAction(
@@ -93,6 +117,36 @@ function lobbyAction(
   start(state, events, now, rng)
 }
 
+function pick(
+  state: GameState,
+  events: GameEvent[],
+  action: Extract<Action, { type: 'pick' }>,
+  now: number,
+  rng: Rng
+): ErrorCode | undefined {
+  if (action.phaseId !== state.phaseId) return 'stale'
+  if (state.phase !== 'night') return 'wrong-phase'
+
+  const player = state.players.find(p => p.id === action.playerId)
+  if (!player) return 'not-joined'
+  if (!player.alive) return 'dead'
+  if (player.role === 'villager') return 'no-night-action'
+
+  const { targetId } = action
+  if (targetId === null) return 'invalid-target'
+  if (!targetsFor(state, player.id).some(p => p.id === targetId)) {
+    return player.role === 'doctor' && state.lastProtected[player.id] === targetId ? 'same-protection' : 'invalid-target'
+  }
+
+  state.picks[player.id] = targetId
+
+  if (player.role === 'werewolf') {
+    const notifyIds = state.players.filter(p => p.alive && p.role === 'werewolf' && p.id !== player.id).map(p => p.id)
+    events.push({ type: 'wolf-picked', playerId: player.id, targetId, notifyIds })
+  }
+  if (state.players.every(p => !p.alive || p.role === 'villager' || p.id in state.picks)) resolveNight(state, events, now, rng)
+}
+
 function enter(state: GameState, phase: Phase, deadline: number | null) {
   state.phase = phase
   state.phaseId += 1
@@ -124,6 +178,79 @@ function startNight(state: GameState, events: GameEvent[], now: number) {
   state.round += 1
   enter(state, 'night', now + NIGHT_MS)
   events.push({ type: 'night', round: state.round })
+}
+
+function resolveNight(state: GameState, events: GameEvent[], now: number, rng: Rng) {
+  const living = state.players.filter(p => p.alive)
+  const pickOf = (player: Player) => state.picks[player.id] ?? null
+
+  const wolfPicks = living.filter(p => p.role === 'werewolf').map(pickOf)
+  const top = mostPicked(wolfPicks.filter(id => id !== null))
+  const targetId = top.length ? top[Math.floor(rng() * top.length)]! : null
+
+  const doctors = living.filter(p => p.role === 'doctor')
+  const savers = doctors.filter(d => targetId !== null && pickOf(d) === targetId)
+  state.lastProtected = {}
+  for (const doctor of doctors) {
+    const protectedId = pickOf(doctor)
+    if (protectedId !== null) state.lastProtected[doctor.id] = protectedId
+  }
+
+  for (const seer of living.filter(p => p.role === 'seer')) {
+    const seenId = pickOf(seer)
+    if (seenId === null) continue
+    const isWolf = state.players.find(p => p.id === seenId)!.role === 'werewolf'
+    events.push({ type: 'seer-result', playerId: seer.id, targetId: seenId, isWolf })
+  }
+
+  if (targetId === null || savers.length) {
+    for (const doctor of savers) if (!state.doctorSaves.includes(doctor.id)) state.doctorSaves.push(doctor.id)
+    events.push({ type: 'nobody-killed', saved: savers.length > 0 })
+  } else {
+    const victim = living.find(p => p.id === targetId)!
+    victim.alive = false
+    events.push({ type: 'killed', playerId: victim.id, role: victim.role! })
+  }
+
+  if (finishIfWon(state, events)) return
+  enter(state, 'discussion', now + DISCUSSION_MS)
+  events.push({ type: 'discussion' })
+}
+
+function finishIfWon(state: GameState, events: GameEvent[]): boolean {
+  const living = state.players.filter(p => p.alive)
+  const wolves = living.filter(p => p.role === 'werewolf').length
+  if (wolves > 0 && wolves < living.length - wolves) return false
+
+  // Everyone gone means the group walked away, so nobody gets the win.
+  const winner: Team | null = living.length === 0 ? null : wolves === 0 ? 'village' : 'wolves'
+  const flawless = winner === 'wolves' && state.players.every(p => p.role !== 'werewolf' || p.alive)
+
+  enter(state, 'ended', null)
+  events.push({
+    type: 'ended',
+    winner,
+    results: state.players.map(p => {
+      const team: Team = p.role === 'werewolf' ? 'wolves' : 'village'
+      const won = team === winner && !p.removed
+      return {
+        playerId: p.id,
+        role: p.role!,
+        won,
+        removed: p.removed,
+        doctorSave: state.doctorSaves.includes(p.id),
+        flawlessPack: won && flawless && team === 'wolves'
+      }
+    })
+  })
+  return true
+}
+
+function mostPicked<T>(picks: T[]): T[] {
+  const counts = new Map<T, number>()
+  for (const id of picks) counts.set(id, (counts.get(id) ?? 0) + 1)
+  const max = Math.max(0, ...counts.values())
+  return [...counts].filter(([, count]) => count === max).map(([id]) => id)
 }
 
 function shuffle<T>(items: T[], rng: Rng): T[] {
