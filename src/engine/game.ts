@@ -3,10 +3,12 @@ import {
   EXTEND_MS,
   LOBBY_MAX_MS,
   LOBBY_MS,
+  MAX_MISSED_VOTES,
   MAX_PLAYERS,
   MIN_PLAYERS,
   NIGHT_MS,
-  rolesFor
+  rolesFor,
+  VOTE_MS
 } from './config'
 import type { Action, ErrorCode, GameEvent, GameState, Phase, Player, Rng, Step, Team } from './types'
 
@@ -48,6 +50,11 @@ export function expirePhase(current: GameState, phaseId: number, now: number, rn
     else close(state, events, 'not-enough-players')
   } else if (state.phase === 'night') {
     resolveNight(state, events, now, rng)
+  } else if (state.phase === 'discussion') {
+    enter(state, 'vote', now + VOTE_MS)
+    events.push({ type: 'vote' })
+  } else if (state.phase === 'vote') {
+    resolveVote(state, events, now)
   }
   return { state, events }
 }
@@ -58,6 +65,7 @@ export function targetsFor(state: GameState, playerId: string): Player[] {
   if (!player?.alive) return []
   const living = state.players.filter(p => p.alive)
 
+  if (state.phase === 'vote') return living.filter(p => p.id !== playerId)
   if (state.phase !== 'night') return []
   if (player.role === 'werewolf') return living.filter(p => p.role !== 'werewolf')
   if (player.role === 'seer') return living.filter(p => p.id !== playerId)
@@ -125,22 +133,31 @@ function pick(
   rng: Rng
 ): ErrorCode | undefined {
   if (action.phaseId !== state.phaseId) return 'stale'
-  if (state.phase !== 'night') return 'wrong-phase'
+  if (state.phase !== 'night' && state.phase !== 'vote') return 'wrong-phase'
 
   const player = state.players.find(p => p.id === action.playerId)
   if (!player) return 'not-joined'
   if (!player.alive) return 'dead'
-  if (player.role === 'villager') return 'no-night-action'
+  if (state.phase === 'night' && player.role === 'villager') return 'no-night-action'
 
   const { targetId } = action
-  if (targetId === null) return 'invalid-target'
-  if (!targetsFor(state, player.id).some(p => p.id === targetId)) {
-    return player.role === 'doctor' && state.lastProtected[player.id] === targetId ? 'same-protection' : 'invalid-target'
+  if (targetId === null) {
+    if (state.phase === 'night') return 'invalid-target'
+  } else if (!targetsFor(state, player.id).some(p => p.id === targetId)) {
+    return player.role === 'doctor' && state.phase === 'night' && state.lastProtected[player.id] === targetId
+      ? 'same-protection'
+      : 'invalid-target'
   }
 
   state.picks[player.id] = targetId
 
-  if (player.role === 'werewolf') {
+  if (state.phase === 'vote') {
+    events.push({ type: 'voted', playerId: player.id, targetId })
+    if (state.players.every(p => !p.alive || p.id in state.picks)) resolveVote(state, events, now)
+    return
+  }
+
+  if (player.role === 'werewolf' && targetId !== null) {
     const notifyIds = state.players.filter(p => p.alive && p.role === 'werewolf' && p.id !== player.id).map(p => p.id)
     events.push({ type: 'wolf-picked', playerId: player.id, targetId, notifyIds })
   }
@@ -215,6 +232,33 @@ function resolveNight(state: GameState, events: GameEvent[], now: number, rng: R
   if (finishIfWon(state, events)) return
   enter(state, 'discussion', now + DISCUSSION_MS)
   events.push({ type: 'discussion' })
+}
+
+function resolveVote(state: GameState, events: GameEvent[], now: number) {
+  const living = state.players.filter(p => p.alive)
+  const votes = living.filter(p => p.id in state.picks).map(p => state.picks[p.id] ?? null)
+  // "Burn nobody" competes as a candidate, so a tie with it also burns nobody.
+  const top = mostPicked(votes)
+  const burnedId = top.length === 1 ? top[0]! : null
+
+  if (burnedId === null) {
+    events.push({ type: 'nobody-burned' })
+  } else {
+    const burned = living.find(p => p.id === burnedId)!
+    burned.alive = false
+    events.push({ type: 'burned', playerId: burned.id, role: burned.role! })
+  }
+
+  for (const player of living) {
+    player.missedVotes = player.id in state.picks ? 0 : player.missedVotes + 1
+    if (!player.alive || player.missedVotes < MAX_MISSED_VOTES) continue
+    player.alive = false
+    player.removed = true
+    events.push({ type: 'removed', playerId: player.id, role: player.role! })
+  }
+
+  if (finishIfWon(state, events)) return
+  startNight(state, events, now)
 }
 
 function finishIfWon(state: GameState, events: GameEvent[]): boolean {

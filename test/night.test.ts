@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { applyAction, expirePhase } from '../src/engine/game'
+import { applyAction, expirePhase, targetsFor } from '../src/engine/game'
+import type { Action } from '../src/engine/types'
 import { expire, find, first, FIVE, night, ok, picks, SEVEN, types } from './helpers'
 
 describe('night', () => {
@@ -23,6 +24,17 @@ describe('night', () => {
   it('still tells the seer the result on the night they die', () => {
     const step = picks(night(FIVE), [[0, 1], [1, 0], [2, 4]])
     expect(types(step)).toEqual(expect.arrayContaining(['seer-result', 'killed']))
+  })
+
+  it('stops the doctor protecting the same player twice in a row, but allows it later', () => {
+    let state = picks(night(FIVE), [[0, 3], [1, 0], [2, 3]]).state
+    state = expire(expire(state).state).state
+    const again: Action = { type: 'pick', playerId: 'p2', phaseId: state.phaseId, targetId: 'p3' }
+    expect(applyAction(state, again, 0, first).error).toBe('same-protection')
+
+    state = expire(state).state
+    state = picks(expire(state).state, [[0, null], [1, null], [2, null], [3, null], [4, null]]).state
+    expect(targetsFor(state, 'p2').map(p => p.id)).toContain('p3')
   })
 
   it('breaks a wolf tie randomly and tells the other wolf about each pick', () => {
