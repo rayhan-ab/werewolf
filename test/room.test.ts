@@ -19,7 +19,7 @@ async function everyoneTaps() {
   const { game } = chat.state()
   const { phaseId } = game!
   for (const { id, alive, role } of game!.players) {
-    if (!alive || (game!.phase === 'night' && role === 'villager')) continue
+    if (id.startsWith('fake_') || !alive || (game!.phase === 'night' && role === 'villager')) continue
     if (chat.state().game?.phaseId === phaseId) await chat.tap(id)
   }
 }
@@ -136,5 +136,24 @@ describe('match', () => {
     await chat.nextWake()
     await Promise.all(['1', '2', '3', '4'].map(id => chat.tap(id, prompts.nobody)))
     expect(chat.state().game).toMatchObject({ phase: 'night', round: 2 })
+  })
+})
+
+describe('fake players', () => {
+  it('fills the room for the owner only', async () => {
+    await chat.say('2', '/newgame')
+    await chat.say('2', '/fill 5')
+    expect(chat.state().game!.players).toHaveLength(1)
+    await chat.say('1', '/fill 5')
+    expect(chat.state().game!.players).toHaveLength(6)
+  })
+
+  it.each([2, 5, 10])('lets two real players finish a match with %i fake ones, without messaging the fakes', async count => {
+    await chat.say('1', '/newgame')
+    await chat.join('2')
+    await chat.say('1', `/fill ${count}`)
+    if (chat.state().game!.phase === 'lobby') await chat.say('1', '/startgame')
+    await playToTheEnd()
+    expect(chat.messages.filter(m => m.chatId.startsWith('fake_'))).toEqual([])
   })
 })

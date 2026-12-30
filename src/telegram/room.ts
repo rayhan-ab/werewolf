@@ -8,6 +8,7 @@ import type { Button, Telegram, User } from './types'
 
 /** Telegram allows about 20 messages a minute in a group, so the vote and lobby lists are edited at most this often. */
 const BOARD_EDIT_MS = 3000
+const FAKE_NAMES = ['Budi', 'Rina', 'Joko', 'Sari', 'Agus', 'Dewi', 'Tono', 'Wati', 'Eko', 'Lina', 'Hadi']
 
 /** One group message that is edited in place: the join list, or the running vote. */
 interface Board {
@@ -37,6 +38,8 @@ export interface RoomStore {
 export interface RoomOptions {
   chatId: string
   botUsername: string
+  /** The only Telegram user who may use /fill. */
+  ownerId?: string
   telegram: Telegram
   store: RoomStore
   now: () => number
@@ -94,10 +97,12 @@ export class Room {
     await this.persist()
   }
 
-  private async command({ command, user }: Extract<RoomRequest, { type: 'command' }>, chatTitle: string) {
-    const { rng, now } = this.options
+  private async command({ command, argument, user }: Extract<RoomRequest, { type: 'command' }>, chatTitle: string) {
+    const { rng, now, ownerId } = this.options
     if (command === 'newgame') return this.newGame(user, chatTitle)
+    if (command === 'fill' && user.id !== ownerId) return
     if (!this.data.game) return this.sayInGroup(lobbyLines.none)
+    if (command === 'fill') return this.addFakePlayers(Number(argument) || MIN_PLAYERS - this.data.game.players.length)
 
     const type = command === 'startgame' ? 'start' : command
     const step = applyAction(this.data.game, { type, playerId: user.id }, now(), rng)
@@ -150,7 +155,18 @@ export class Room {
     await this.advance(step)
   }
 
-  /** Saves a step, then tells everyone what happened. */
+  private async addFakePlayers(count: number) {
+    const { rng, now } = this.options
+    for (const name of FAKE_NAMES) {
+      const { game } = this.data
+      if (count <= 0 || game?.phase !== 'lobby') return
+      if (game.players.some(p => p.id === fakeId(name))) continue
+      await this.advance(applyAction(game, { type: 'join', playerId: fakeId(name), name: uniqueName(name, game) }, now(), rng))
+      count--
+    }
+  }
+
+  /** Saves a step, tells everyone what happened, then lets fake players take their turn. */
   private async advance(step: Step) {
     if (step.error) return
     const { state, events } = step
@@ -174,12 +190,13 @@ export class Room {
       return
     }
     if (events.some(e => e.type === 'night' || e.type === 'vote')) await this.sendPrompts(state)
+    await this.moveFakePlayers()
   }
 
   private async announce({ state, events }: Step) {
     const { telegram, rng } = this.options
     const messages = events.flatMap(event => narrate(event, state, rng))
-    const dms = messages.filter(m => m.to === 'player')
+    const dms = messages.filter(m => m.to === 'player').filter(m => !isFake(m.playerId))
     await Promise.all(dms.map(m => telegram.send(m.playerId, m.text)))
 
     const group = messages.filter(m => m.to === 'group').map(m => m.text)
@@ -193,7 +210,7 @@ export class Room {
   }
 
   private async sendPrompts(state: GameState) {
-    const players = state.players.filter(p => targetsFor(state, p.id).length)
+    const players = state.players.filter(p => !isFake(p.id) && targetsFor(state, p.id).length)
     await Promise.all(
       players.map(player => {
         const { text, buttons } = this.prompt(state, player.id)
@@ -211,6 +228,20 @@ export class Room {
 
     const role = state.players.find(p => p.id === playerId)?.role
     return { text: role && role !== 'villager' ? prompts[role] : '', buttons }
+  }
+
+  private async moveFakePlayers() {
+    const { rng, now } = this.options
+    const { game } = this.data
+    if (!game) return
+    for (const { id } of game.players.filter(p => isFake(p.id))) {
+      const current = this.data.game
+      if (current?.phaseId !== game.phaseId) return
+      const targets = targetsFor(current, id)
+      if (!targets.length || id in current.picks) continue
+      const targetId = targets[Math.floor(rng() * targets.length)]!.id
+      await this.advance(applyAction(current, { type: 'pick', playerId: id, phaseId: game.phaseId, targetId }, now(), rng))
+    }
   }
 
   private updateBoard({ state, events }: Step) {
@@ -266,6 +297,8 @@ export class Room {
 }
 
 const nameOf = (state: GameState, id: string) => state.players.find(p => p.id === id)?.name ?? 'Someone'
+const fakeId = (name: string) => `fake_${name}`
+const isFake = (id: string) => id.startsWith('fake_')
 
 function uniqueName(name: string, { players }: GameState): string {
   let unique = name

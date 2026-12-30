@@ -4,6 +4,7 @@ import type { Button, Telegram } from '../src/telegram/types'
 
 export const GROUP = '-100123'
 export const BOT = 'TestWolfBot'
+export const OWNER = '1'
 
 interface Sent {
   chatId: string
@@ -96,7 +97,7 @@ export class FakeChat {
       save: async data => void (this.saved = JSON.stringify(data)),
       wakeAt: async time => void (this.wakeTime = time)
     }
-    return new Room({ chatId: GROUP, botUsername: BOT, telegram, store, now: () => this.time, rng: Math.random })
+    return new Room({ chatId: GROUP, botUsername: BOT, ownerId: OWNER, telegram, store, now: () => this.time, rng: Math.random })
   }
 }
 

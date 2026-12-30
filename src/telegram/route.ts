@@ -1,6 +1,6 @@
 import type { Update, User } from './types'
 
-export type GroupCommand = 'newgame' | 'extend' | 'startgame' | 'cancel' | 'leave'
+export type GroupCommand = 'newgame' | 'extend' | 'startgame' | 'cancel' | 'leave' | 'fill'
 
 export type RoomRequest =
   | { type: 'command'; command: GroupCommand; argument: string; user: User }
@@ -12,7 +12,7 @@ export type Route =
   | { to: 'reply'; chatId: string; reply: 'hello' | 'rules' | 'group-only' }
   | { to: 'nowhere' }
 
-const GROUP_COMMANDS: readonly string[] = ['newgame', 'extend', 'startgame', 'cancel', 'leave'] satisfies GroupCommand[]
+const GROUP_COMMANDS: readonly string[] = ['newgame', 'extend', 'startgame', 'cancel', 'leave', 'fill'] satisfies GroupCommand[]
 const NOWHERE: Route = { to: 'nowhere' }
 
 export const joinLink = (botUsername: string, chatId: string) => `https://t.me/${botUsername}?start=join_${chatId}`
