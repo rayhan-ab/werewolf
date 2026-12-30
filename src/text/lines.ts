@@ -1,4 +1,4 @@
-import type { Role } from '../engine/types'
+import type { ErrorCode, Role } from '../engine/types'
 
 // Every line the bot can say lives here, so the tone can be reviewed in one place.
 // Swear and roast how people play. Never mock who they are (race, religion, gender, sexuality, disability).
@@ -39,4 +39,60 @@ export const lines = {
   villageWins: ['All the wolves are dead. The village wins, somehow.', "Village wins. Even a broken clock, huh?"],
   wolvesWin: ['The wolves win. You had one bloody job, village.', 'Wolves win. They lied to your faces and you said thanks.'],
   abandoned: ["Everyone left. Nobody wins. Why did you even start this rubbish?"]
+} as const
+
+export const prompts = {
+  werewolf: 'Who do you want to eat?',
+  seer: 'Who do you want to check?',
+  doctor: 'Who do you want to protect?',
+  vote: 'Who do you want to burn?',
+  nobody: 'Nobody'
+} as const
+
+export const lobbyLines = {
+  open: 'New game. Tap Join, open my DM and press Start. {min} to {max} players.',
+  join: 'Join',
+  joined: "You're in. Now wait for the other idiots.",
+  openDm: '{name}, I can\'t DM you yet. Press Start in my DM first, then try /newgame again.',
+  openDmButton: 'Open DM',
+  hosting: "You're hosting a game in {group}. Use /startgame there when enough people show up.",
+  busy: "There's already a game here. Finish that rubbish first.",
+  none: 'No game here. Someone type /newgame.',
+  extended: 'Fine, 30 more seconds. Hurry the hell up.',
+  hostChanged: '{name} is the host now. Our condolences.',
+  started: 'Doors closed. The game is on.',
+  closed: {
+    cancelled: 'Game cancelled. Cowards.',
+    'not-enough-players': "Not enough players. Get more friends, or any friends.",
+    empty: 'Everyone left. Room closed.'
+  }
+} as const
+
+export const errorLines: Record<ErrorCode, string> = {
+  'wrong-phase': "You can't do that right now.",
+  stale: 'Too late. That round is over.',
+  'already-joined': "You're already in, genius.",
+  'not-joined': "You're not in this game.",
+  'not-host': 'Only the host can do that.',
+  'not-enough-players': 'You need at least 4 players. Count again.',
+  'max-extended': "That's enough waiting. 5 minutes is the limit.",
+  dead: "You're dead. Act like it.",
+  'no-night-action': 'You have nothing to do at night. Go to sleep.',
+  'invalid-target': "You can't pick that one.",
+  'same-protection': 'You protected them last night. Pick someone else.'
+}
+
+export const infoLines = {
+  hello: 'I run Werewolf games for people who enjoy lying to their friends. Add me to a group and type /newgame.',
+  'group-only': 'That only works in a group, not in my DM.',
+  rules: [
+    'Wolves eat someone every night. The village burns someone every day.',
+    '',
+    'Seer: checks if one player is a Werewolf each night.',
+    'Doctor: protects one player each night, never the same one twice in a row.',
+    'Villager: no powers. Talk, and try not to be wrong all the time.',
+    '',
+    'The village wins when every wolf is dead. The wolves win when they are half of whoever is left.',
+    'Miss two votes in a row and you get kicked out.'
+  ].join('\n')
 } as const
