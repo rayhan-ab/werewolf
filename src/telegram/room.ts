@@ -1,0 +1,233 @@
+import { MAX_PLAYERS, MIN_PLAYERS } from '../engine/config'
+import { applyAction, createGame, expirePhase } from '../engine/game'
+import type { GameState, Rng, Step } from '../engine/types'
+import { errorLines, lobbyLines, prompts } from '../text/lines'
+import { fill, narrate } from '../text/narrate'
+import { joinLink, type RoomRequest } from './route'
+import type { Button, Telegram, User } from './types'
+
+/** Telegram allows about 20 messages a minute in a group, so the vote and lobby lists are edited at most this often. */
+const BOARD_EDIT_MS = 3000
+
+/** One group message that is edited in place: the join list, or the running vote. */
+interface Board {
+  kind: 'lobby' | 'vote'
+  messageId: number
+  header: string
+  /** Voter name mapped to their choice. The game forgets votes when the phase ends, the board must not. */
+  votes: Record<string, string>
+  editedAt: number
+  dirty: boolean
+}
+
+export interface RoomData {
+  /** Goes up with every match, so buttons from an old match cannot act in a new one. */
+  matchId: number
+  game: GameState | null
+  board: Board | null
+}
+
+export interface RoomStore {
+  load(): Promise<RoomData | undefined>
+  save(data: RoomData): Promise<void>
+  /** Wakes the room at this time, in epoch milliseconds. Null cancels the wake-up. */
+  wakeAt(time: number | null): Promise<void>
+}
+
+export interface RoomOptions {
+  chatId: string
+  botUsername: string
+  telegram: Telegram
+  store: RoomStore
+  now: () => number
+  rng: Rng
+}
+
+/** One Telegram group and its current match. */
+export class Room {
+  private queue: Promise<unknown> = Promise.resolve()
+  private loaded = false
+  private data: RoomData = { matchId: 0, game: null, board: null }
+
+  constructor(private readonly options: RoomOptions) {}
+
+  handle(request: RoomRequest, chatTitle = 'your group'): Promise<void> {
+    return this.inOrder(async () => {
+      if (request.type === 'join') await this.join(request.user)
+      else if (request.type === 'command') await this.command(request, chatTitle)
+    })
+  }
+
+  wake(): Promise<void> {
+    return this.inOrder(async () => {
+      const { game } = this.data
+      if (!game) return
+      const now = this.options.now()
+      if (game.deadline !== null && now >= game.deadline) await this.advance(expirePhase(game, game.phaseId, now, this.options.rng))
+      else await this.refreshBoard()
+    })
+  }
+
+  /** Runs one request at a time, so messages stay in order and two taps cannot overwrite each other. */
+  private inOrder(task: () => Promise<void>): Promise<void> {
+    const run = this.queue.then(async () => {
+      if (!this.loaded) this.data = (await this.options.store.load()) ?? this.data
+      this.loaded = true
+      await task()
+      await this.persist()
+    })
+    this.queue = run.catch(() => undefined)
+    return run
+  }
+
+  private async persist() {
+    const { game, board } = this.data
+    await this.options.store.save(this.data)
+    const times = [game?.deadline, board?.dirty ? board.editedAt + BOARD_EDIT_MS : null].filter(time => time != null)
+    await this.options.store.wakeAt(times.length ? Math.min(...times) : null)
+  }
+
+  /** Saved before any message goes out, so a crash never repeats a step. */
+  private async keep(state: GameState) {
+    this.data.game = state
+    await this.persist()
+  }
+
+  private async command({ command, user }: Extract<RoomRequest, { type: 'command' }>, chatTitle: string) {
+    const { rng, now } = this.options
+    if (command === 'newgame') return this.newGame(user, chatTitle)
+    if (!this.data.game) return this.sayInGroup(lobbyLines.none)
+
+    const type = command === 'startgame' ? 'start' : command
+    const step = applyAction(this.data.game, { type, playerId: user.id }, now(), rng)
+    if (step.error) await this.sayInGroup(errorLines[step.error])
+    else await this.advance(step)
+  }
+
+  private async newGame(host: User, chatTitle: string) {
+    const { chatId, botUsername, telegram, now } = this.options
+    if (this.data.game && this.data.game.phase !== 'ended') return this.sayInGroup(lobbyLines.busy)
+
+    // The host plays too, so the bot must be able to DM them before the room opens.
+    if ((await telegram.send(host.id, fill(lobbyLines.hosting, { group: chatTitle }))) === null) {
+      await telegram.send(chatId, fill(lobbyLines.openDm, { name: host.name }), [
+        { text: lobbyLines.openDmButton, url: `https://t.me/${botUsername}?start=hello` }
+      ])
+      return
+    }
+
+    this.data = { matchId: this.data.matchId + 1, game: createGame(host, now()), board: null }
+    await this.persist()
+    await this.openBoard('lobby', fill(lobbyLines.open, { min: MIN_PLAYERS, max: MAX_PLAYERS }))
+  }
+
+  private async join(user: User) {
+    const { telegram, now, rng } = this.options
+    const { game } = this.data
+    if (!game) return void (await telegram.send(user.id, lobbyLines.none))
+
+    const step = applyAction(game, { type: 'join', playerId: user.id, name: uniqueName(user.name, game) }, now(), rng)
+    if (step.error) return void (await telegram.send(user.id, errorLines[step.error]))
+    await telegram.send(user.id, lobbyLines.joined)
+    await this.advance(step)
+  }
+
+  /** Saves a step, then tells everyone what happened. */
+  private async advance(step: Step) {
+    if (step.error) return
+    const { state, events } = step
+    this.updateBoard(step)
+    await this.keep(state)
+
+    const closed = events.find(e => e.type === 'closed')
+    if (closed) {
+      await this.closeBoard(lobbyLines.closed[closed.reason])
+      this.data.game = null
+      return
+    }
+    if (events.some(e => e.type === 'started')) await this.closeBoard(lobbyLines.started)
+    // The final count is shown before the result of the vote is announced.
+    else if (this.data.board?.kind === 'vote' && state.phase !== 'vote') await this.closeBoard()
+    else await this.refreshBoard()
+
+    await this.announce(step)
+    if (state.phase === 'ended') {
+      this.data.game = null
+    }
+  }
+
+  private async announce({ state, events }: Step) {
+    const { telegram, rng } = this.options
+    const messages = events.flatMap(event => narrate(event, state, rng))
+    const dms = messages.filter(m => m.to === 'player')
+    await Promise.all(dms.map(m => telegram.send(m.playerId, m.text)))
+
+    const group = messages.filter(m => m.to === 'group').map(m => m.text)
+    for (const event of events) {
+      if (event.type === 'extended') group.push(lobbyLines.extended)
+      if (event.type === 'host-changed') group.push(fill(lobbyLines.hostChanged, { name: nameOf(state, event.playerId) }))
+    }
+    if (!group.length) return
+    if (state.phase === 'vote' && events.some(e => e.type === 'vote')) await this.openBoard('vote', group.join('\n\n'))
+    else await this.sayInGroup(group.join('\n\n'))
+  }
+
+  private updateBoard({ state, events }: Step) {
+    const { board } = this.data
+    if (!board) return
+    for (const event of events) {
+      if (event.type === 'voted') {
+        board.votes[nameOf(state, event.playerId)] = event.targetId === null ? prompts.nobody : nameOf(state, event.targetId)
+      } else if (event.type !== 'joined' && event.type !== 'left') {
+        continue
+      }
+      board.dirty = true
+    }
+  }
+
+  private async openBoard(kind: Board['kind'], header: string) {
+    const { telegram, chatId, now } = this.options
+    const board: Board = { kind, header, votes: {}, messageId: 0, editedAt: now(), dirty: false }
+    const messageId = await telegram.send(chatId, this.boardText(board), this.boardButtons(board))
+    this.data.board = messageId === null ? null : { ...board, messageId }
+  }
+
+  private async refreshBoard() {
+    const { board } = this.data
+    if (!board?.dirty || this.options.now() < board.editedAt + BOARD_EDIT_MS) return
+    board.dirty = false
+    board.editedAt = this.options.now()
+    await this.options.telegram.edit(this.options.chatId, board.messageId, this.boardText(board), this.boardButtons(board))
+  }
+
+  private async closeBoard(note?: string) {
+    const { board } = this.data
+    if (!board) return
+    this.data.board = null
+    const text = note ? `${this.boardText(board)}\n\n${note}` : this.boardText(board)
+    await this.options.telegram.edit(this.options.chatId, board.messageId, text)
+  }
+
+  private boardText({ kind, header, votes }: Board): string {
+    const players = this.data.game?.players ?? []
+    const list = kind === 'lobby' ? players.map((p, i) => `${i + 1}. ${p.name}`) : Object.entries(votes).map(([voter, choice]) => `${voter} → ${choice}`)
+    return list.length ? `${header}\n\n${list.join('\n')}` : header
+  }
+
+  private boardButtons({ kind }: Board): Button[] | undefined {
+    const { botUsername, chatId } = this.options
+    return kind === 'lobby' ? [{ text: lobbyLines.join, url: joinLink(botUsername, chatId) }] : undefined
+  }
+
+  private async sayInGroup(text: string) {
+    await this.options.telegram.send(this.options.chatId, text)
+  }
+}
+
+const nameOf = (state: GameState, id: string) => state.players.find(p => p.id === id)?.name ?? 'Someone'
+
+function uniqueName(name: string, { players }: GameState): string {
+  let unique = name
+  for (let i = 2; players.some(p => p.name === unique); i++) unique = `${name} ${i}`
+  return unique
+}
