@@ -1,3 +1,5 @@
+import type { Role } from '../engine/types'
+import { ROLES } from './guide'
 import type { Update, User } from './types'
 
 export type GroupCommand = 'newgame' | 'extend' | 'startgame' | 'cancel' | 'leave' | 'fill'
@@ -10,6 +12,7 @@ export type RoomRequest =
 export type Route =
   | { to: 'room'; chatId: string; request: RoomRequest }
   | { to: 'reply'; chatId: string; reply: 'hello' | 'rules' | 'group-only' }
+  | { to: 'guide'; chatId: string; topic: Role | null; tap?: { callbackId: string; messageId: number } }
   | { to: 'nowhere' }
 
 const GROUP_COMMANDS: readonly string[] = ['newgame', 'extend', 'startgame', 'cancel', 'leave', 'fill'] satisfies GroupCommand[]
@@ -34,6 +37,7 @@ export function route(update: Update, botUsername: string): Route {
 
   const user = toUser(message.from)
   const chatId = String(message.chat.id)
+  if (command === 'guide') return { to: 'guide', chatId, topic: null }
   if (command === 'rules') return { to: 'reply', chatId, reply: 'rules' }
 
   if (message.chat.type === 'private') {
@@ -49,8 +53,15 @@ export function route(update: Update, botUsername: string): Route {
 }
 
 function routeTap(tap: NonNullable<Update['callback_query']>): Route {
+  if (!tap.message) return NOWHERE
+  const page = /^g:(\w*)$/.exec(tap.data ?? '')
+  if (page) {
+    const topic = ROLES.find(role => role === page[1]) ?? null
+    return { to: 'guide', chatId: String(tap.message.chat.id), topic, tap: { callbackId: tap.id, messageId: tap.message.message_id } }
+  }
+
   const match = /^p:(-\d+):(\d+):(\d+):(\w*)$/.exec(tap.data ?? '')
-  if (!match || !tap.message) return NOWHERE
+  if (!match) return NOWHERE
   const [, chatId, matchId, phaseId, targetId] = match
   return {
     to: 'room',

@@ -1,7 +1,8 @@
 import { DurableObject } from 'cloudflare:workers'
 import { telegramApi } from './telegram/api'
+import { guide } from './telegram/guide'
 import { Room, type RoomData } from './telegram/room'
-import { type RoomRequest, route } from './telegram/route'
+import { type RoomRequest, type Route, route } from './telegram/route'
 import type { Update } from './telegram/types'
 import { infoLines } from './text/lines'
 
@@ -17,6 +18,12 @@ export interface Env {
 }
 
 const api = (env: Env) => telegramApi(env.TELEGRAM_BOT_TOKEN, env.TELEGRAM_API_URL)
+
+async function showGuide({ chatId, topic, tap }: Extract<Route, { to: 'guide' }>, env: Env) {
+  const { text, buttons } = guide(topic)
+  if (!tap) return void (await api(env).send(chatId, text, buttons))
+  await Promise.all([api(env).toast(tap.callbackId), api(env).edit(chatId, tap.messageId, text, buttons)])
+}
 
 /** One object per Telegram group. Its alarm is the timer for every phase. */
 export class GroupRoom extends DurableObject<Env> {
@@ -63,6 +70,7 @@ export default {
       const update = await request.json<Update>()
       const target = route(update, env.TELEGRAM_BOT_USERNAME)
       if (target.to === 'reply') await api(env).send(target.chatId, infoLines[target.reply])
+      if (target.to === 'guide') await showGuide(target, env)
       if (target.to === 'room') {
         await env.ROOMS.get(env.ROOMS.idFromName(target.chatId)).handle(target.chatId, target.request, update.message?.chat.title)
       }

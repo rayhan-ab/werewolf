@@ -71,8 +71,13 @@ try {
   await until('the worker to start', () => /Ready on/.test(log), 40)
   assert.equal((await post({}, 'wrong')).status, 403, 'an update without the secret is refused')
 
+  await say(1, '/guide')
+  await until('the guide menu', () => calls.find(c => c.method === 'sendMessage' && c.reply_markup?.inline_keyboard.length === 4))
+  await post({ callback_query: { id: 'page', from: from(1), data: 'g:seer', message: { message_id: 1, chat: { id: GROUP, type: 'supergroup' } } } })
+  await until('the Seer page', () => calls.find(c => c.method === 'editMessageText' && c.text?.startsWith('Seer')))
+
   await say(1, '/newgame')
-  await until('the Join message', () => calls.find(c => c.method === 'sendMessage' && c.chat_id === String(GROUP)))
+  await until('the Join message', () => calls.find(c => c.method === 'sendMessage' && c.text?.startsWith('New game')))
   await post({ message: { chat: { id: 2, type: 'private' }, from: from(2), text: `/start join_${GROUP}` } })
   await until('the alarm to update the join list', () => calls.find(c => c.method === 'editMessageText' && c.text?.includes('2. User2')))
 
@@ -84,7 +89,7 @@ try {
   for (const id of [1, 2]) {
     const prompt = calls.findLast(c => c.chat_id === String(id) && c.reply_markup)
     const data = prompt?.reply_markup?.inline_keyboard[0]?.[0]?.callback_data
-    if (data) await post({ callback_query: { id: 'tap', from: from(id), data, message: { message_id: 1 } } })
+    if (data) await post({ callback_query: { id: 'tap', from: from(id), data, message: { message_id: 1, chat: { id, type: 'private' } } } })
   }
   await until('the morning message', () => calls.find(c => c.chat_id === String(GROUP) && /90 seconds/.test(c.text ?? '')))
   assert.doesNotMatch(log, /Update failed|Uncaught/)

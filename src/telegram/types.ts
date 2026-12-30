@@ -29,5 +29,5 @@ interface RawChat {
 /** The parts of a Telegram update the bot reads. */
 export interface Update {
   message?: { chat: RawChat; from?: RawUser; text?: string }
-  callback_query?: { id: string; from: RawUser; data?: string; message?: { message_id: number } }
+  callback_query?: { id: string; from: RawUser; data?: string; message?: { message_id: number; chat: RawChat } }
 }

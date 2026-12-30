@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { guide, guideData, ROLES } from '../src/telegram/guide'
 import { pickData, route } from '../src/telegram/route'
 
 const from = { id: 7, first_name: 'Rayhan' }
@@ -22,12 +23,32 @@ describe('route', () => {
   })
 
   it('reads its own button data back, and ignores broken data', () => {
-    const tap = (data: string) => route({ callback_query: { id: 'c', from, data, message: { message_id: 3 } } }, 'WolfBot')
+    const tap = (data: string, id = 7) => route({ callback_query: { id: 'c', from, data, message: { message_id: 3, chat: { id, type: 'private' } } } }, 'WolfBot')
     expect(tap(pickData('-100123', 2, 9, '42'))).toMatchObject({
       chatId: '-100123',
       request: { type: 'pick', matchId: 2, phaseId: 9, targetId: '42', messageId: 3 }
     })
     expect(tap(pickData('-100123', 2, 9, null))).toMatchObject({ request: { targetId: null } })
     expect(tap('p:nonsense')).toEqual({ to: 'nowhere' })
+  })
+
+  it('opens the guide in a group or a DM, and turns its pages in the same message', () => {
+    expect(say('/guide')).toEqual({ to: 'guide', chatId: '-5', topic: null })
+    expect(say('/guide', 'private', 7)).toEqual({ to: 'guide', chatId: '7', topic: null })
+    const tap = (data: string) => route({ callback_query: { id: 'c', from, data, message: { message_id: 3, chat: { id: -5, type: 'group' } } } }, 'WolfBot')
+    expect(tap(guideData('seer'))).toEqual({ to: 'guide', chatId: '-5', topic: 'seer', tap: { callbackId: 'c', messageId: 3 } })
+    expect(tap(guideData(null))).toMatchObject({ to: 'guide', topic: null })
+  })
+})
+
+describe('guide', () => {
+  it('lists every role, and every page leads back to the list', () => {
+    expect(guide(null).buttons.map(b => b.text)).toEqual(['Villager', 'Werewolf', 'Seer', 'Doctor'])
+    for (const role of ROLES) expect(guide(role).buttons).toEqual([{ text: 'Back to roles', data: guideData(null) }])
+  })
+
+  it('shows the real role split', () => {
+    expect(guide('werewolf').text).toContain('4 to 6 players: 1\n7 to 9 players: 2\n10 to 12 players: 3')
+    expect(guide('doctor').text).toContain('4 players: none\n5 to 12 players: 1')
   })
 })

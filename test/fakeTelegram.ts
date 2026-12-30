@@ -50,7 +50,7 @@ export class FakeChat {
   }
 
   press(userId: string, data: string, messageId: number) {
-    return this.deliver({ callback_query: { id: 'tap', from: from(userId), data, message: { message_id: messageId } } })
+    return this.deliver({ callback_query: { id: 'tap', from: from(userId), data, message: { message_id: messageId, chat: { id: Number(userId), type: 'private' } } } })
   }
 
   /** Jumps to the next time the room asked to be woken. */
