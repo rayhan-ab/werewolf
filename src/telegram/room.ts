@@ -1,8 +1,8 @@
-import { MAX_PLAYERS, MIN_PLAYERS } from '../engine/config'
+import { MAX_PLAYERS, MIN_PLAYERS, WARNINGS_MS } from '../engine/config'
 import { applyAction, createGame, expirePhase, targetsFor } from '../engine/game'
 import type { GameEvent, GameState, Rng, Step } from '../engine/types'
 import { errorLines, lobbyLines, prompts } from '../text/lines'
-import { fill, narrate, rollCall } from '../text/narrate'
+import { fill, narrate, rollCall, warningText } from '../text/narrate'
 import { joinLink, pickData, type RoomRequest } from './route'
 import type { Button, Telegram, User } from './types'
 
@@ -29,6 +29,8 @@ export interface RoomData {
   matchId: number
   game: GameState | null
   board: Board | null
+  /** How many of the current discussion's warnings are behind us. */
+  warnings: number
 }
 
 export interface RoomStore {
@@ -53,7 +55,7 @@ export interface RoomOptions {
 export class Room {
   private queue: Promise<unknown> = Promise.resolve()
   private loaded = false
-  private data: RoomData = { matchId: 0, game: null, board: null }
+  private data: RoomData = { matchId: 0, game: null, board: null, warnings: 0 }
 
   constructor(private readonly options: RoomOptions) {}
 
@@ -71,7 +73,10 @@ export class Room {
       if (!game) return
       const now = this.options.now()
       if (game.deadline !== null && now >= game.deadline) await this.advance(expirePhase(game, game.phaseId, now, this.options.rng))
-      else await this.refreshBoard()
+      else {
+        await this.warn()
+        await this.refreshBoard()
+      }
     })
   }
 
@@ -90,12 +95,29 @@ export class Room {
   private async persist() {
     const { game, board } = this.data
     await this.options.store.save(this.data)
-    const times = [game?.deadline, board?.dirty ? board.editedAt + BOARD_EDIT_MS : null].filter(time => time != null)
+    const times = [game?.deadline, this.nextWarningAt(), board?.dirty ? board.editedAt + BOARD_EDIT_MS : null].filter(time => time != null)
     await this.options.store.wakeAt(times.length ? Math.min(...times) : null)
+  }
+
+  private nextWarningAt(): number | null {
+    const { game, warnings } = this.data
+    const left = WARNINGS_MS[warnings]
+    return game?.phase === 'discussion' && game.deadline !== null && left !== undefined ? game.deadline - left : null
+  }
+
+  /** After a late wake-up only the newest warning is sent, never two at once. */
+  private async warn() {
+    const { now, rng } = this.options
+    let left: number | undefined
+    for (let at = this.nextWarningAt(); at !== null && at <= now(); at = this.nextWarningAt()) left = WARNINGS_MS[this.data.warnings++]
+    if (left === undefined) return
+    await this.persist()
+    await this.sayInGroup(warningText(left / 1000, rng))
   }
 
   /** Saved before any message goes out, so a crash never repeats a step. */
   private async keep(state: GameState) {
+    if (state.phaseId !== this.data.game?.phaseId) this.data.warnings = 0
     this.data.game = state
     await this.persist()
   }
@@ -125,7 +147,7 @@ export class Room {
       return
     }
 
-    this.data = { matchId: this.data.matchId + 1, game: createGame(host, now()), board: null }
+    this.data = { matchId: this.data.matchId + 1, game: createGame(host, now()), board: null, warnings: 0 }
     await this.persist()
     await this.openBoard('lobby', fill(lobbyLines.open, { min: MIN_PLAYERS, max: MAX_PLAYERS }))
   }

@@ -28,6 +28,7 @@ export const lines = {
   saved: ['The wolves went hunting and the Doctor told them to damn off. Nobody died.', "Somebody should be dead right now. Thank the Doctor, you lucky gits."],
   nobodyKilled: ['Nobody died last night. Wolves, what the hell were you doing?', "Everyone's alive. Wolves, did you fall asleep, you useless furballs?"],
   discussion: ['You have {seconds} seconds. Point fingers. Make it entertaining.', "{seconds} seconds to argue. Somebody here is full of rubbish. Find them."],
+  warning: ['{seconds} seconds left. Say something useful for once.', '{seconds} seconds. Stop typing essays and pick a target.'],
   vote: ['Time to burn someone. Vote in the DM, {seconds} seconds.', 'Shut up and vote. DM, {seconds} seconds.'],
   burnedVillage: [
     'You burned {name}. They were a {role}. Nice job, dumbasses.',

@@ -164,6 +164,31 @@ describe('match', () => {
   })
 })
 
+describe('discussion', () => {
+  it('warns at 30 and 15 seconds', async () => {
+    await startFour()
+    await chat.skipPhase()
+    const { deadline } = chat.state().game!
+
+    for (const seconds of [30, 15]) {
+      await chat.nextWake()
+      expect(chat.time).toBe(deadline! - seconds * 1000)
+      expect(chat.group.at(-1)!.text).toContain(`${seconds} seconds`)
+    }
+    await chat.nextWake()
+    expect(chat.state().game!.phase).toBe('vote')
+  })
+
+  it('sends one warning, not two, after waking up late', async () => {
+    await startFour()
+    await chat.skipPhase()
+    const before = chat.group.length
+    chat.time = chat.state().game!.deadline! - 5000
+    await chat.nextWake()
+    expect(chat.group.slice(before).map(m => m.text)).toEqual([expect.stringContaining('15 seconds')])
+  })
+})
+
 describe('night prompts', () => {
   const prompt = (id: string) => chat.dms(id).at(-1)!
 

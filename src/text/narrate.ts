@@ -60,6 +60,8 @@ export function rollCall({ players }: GameState): string {
   return [...living, ...dead].join('\n')
 }
 
+export const warningText = (seconds: number, rng: Rng) => fill(pick(lines.warning, rng), { seconds })
+
 export function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key]))
 }
