@@ -53,6 +53,13 @@ export function narrate(event: GameEvent, state: GameState, rng: Rng): Message[]
 
 const pick = (options: readonly string[], rng: Rng) => options[Math.floor(rng() * options.length)]!
 
+/** Everyone in the match, the living first. The dead are shown with their role. */
+export function rollCall({ players }: GameState): string {
+  const living = players.filter(p => p.alive).map(p => `🟢 ${p.name}`)
+  const dead = players.filter(p => !p.alive).map(p => `💀 ${p.name} (${roleNames[p.role!]})`)
+  return [...living, ...dead].join('\n')
+}
+
 export function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key]))
 }

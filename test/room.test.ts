@@ -120,6 +120,16 @@ describe('match', () => {
     const replies = chat.group.filter(m => m.replyTo !== undefined)
     expect(replies.map(m => m.replyTo)).toEqual([chat.messages.indexOf(board)])
     expect(lines.nobodyBurned.some(line => replies[0]!.text.startsWith(line))).toBe(true)
+    expect(replies[0]!.text).toContain('🟢 User1\n🟢 User2\n🟢 User3\n🟢 User4')
+  })
+
+  it('lists the living and the dead with their role after a vote', async () => {
+    await startFour()
+    await everyoneTaps()
+    const victim = chat.state().game!.players.find(p => !p.alive)!
+    await chat.skipPhase()
+    for (const { id, alive } of chat.state().game!.players) if (alive) await chat.tap(id, prompts.nobody)
+    expect(chat.group.at(-2)!.text).toMatch(new RegExp(`(🟢 User\\d\\n){3}💀 ${victim.name} \\((Villager|Seer)\\)$`))
   })
 
   it('rejects a button from an earlier match', async () => {

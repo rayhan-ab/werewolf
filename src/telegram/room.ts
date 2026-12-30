@@ -2,7 +2,7 @@ import { MAX_PLAYERS, MIN_PLAYERS } from '../engine/config'
 import { applyAction, createGame, expirePhase, targetsFor } from '../engine/game'
 import type { GameEvent, GameState, Rng, Step } from '../engine/types'
 import { errorLines, lobbyLines, prompts } from '../text/lines'
-import { fill, narrate } from '../text/narrate'
+import { fill, narrate, rollCall } from '../text/narrate'
 import { joinLink, pickData, type RoomRequest } from './route'
 import type { Button, Telegram, User } from './types'
 
@@ -211,6 +211,8 @@ export class Room {
       if (event.type === 'extended') results.push(lobbyLines.extended)
       if (event.type === 'host-changed') results.push(fill(lobbyLines.hostChanged, { name: nameOf(state, event.playerId) }))
     }
+    // The final results already list everyone.
+    if (events.some(e => e.type === 'burned' || e.type === 'nobody-burned') && state.phase !== 'ended') results.push(rollCall(state))
     await Promise.all(dms)
 
     // Two messages, so a death is not buried under the next phase.
