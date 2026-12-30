@@ -182,12 +182,13 @@ export class Room {
       this.data.game = null
       return
     }
+    const voteId = this.data.board?.kind === 'vote' && state.phase !== 'vote' ? this.data.board.messageId : undefined
     if (events.some(e => e.type === 'started')) await this.closeBoard(lobbyLines.started)
     // The final count is shown before the result of the vote is announced.
-    else if (this.data.board?.kind === 'vote' && state.phase !== 'vote') await this.closeBoard()
+    else if (voteId !== undefined) await this.closeBoard()
     else await this.refreshBoard()
 
-    await this.announce(step)
+    await this.announce(step, voteId)
     if (state.phase === 'ended') {
       this.data.game = null
       return
@@ -196,7 +197,8 @@ export class Room {
     await this.moveFakePlayers()
   }
 
-  private async announce({ state, events }: Step) {
+  /** The result of a vote replies to the vote list, so people can jump back to who voted for whom. */
+  private async announce({ state, events }: Step, voteId: number | undefined) {
     const { telegram, rng } = this.options
     const results: string[] = []
     const next: string[] = []
@@ -212,7 +214,7 @@ export class Room {
     await Promise.all(dms)
 
     // Two messages, so a death is not buried under the next phase.
-    if (results.length) await this.sayInGroup(results.join('\n\n'))
+    if (results.length) await this.sayInGroup(results.join('\n\n'), voteId)
     if (!next.length) return
     if (events.some(e => e.type === 'vote')) await this.openBoard('vote', next.join('\n\n'))
     else await this.sayInGroup(next.join('\n\n'))
@@ -300,8 +302,8 @@ export class Room {
     return kind === 'lobby' ? [{ text: lobbyLines.join, url: joinLink(botUsername, chatId) }] : undefined
   }
 
-  private async sayInGroup(text: string) {
-    await this.options.telegram.send(this.options.chatId, text)
+  private async sayInGroup(text: string, replyTo?: number) {
+    await this.options.telegram.send(this.options.chatId, text, undefined, replyTo)
   }
 }
 

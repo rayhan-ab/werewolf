@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { eaten, errorLines, lobbyLines, prompts } from '../src/text/lines'
+import { eaten, errorLines, lines, lobbyLines, prompts } from '../src/text/lines'
 import { FakeChat, GROUP } from './fakeTelegram'
 
 let chat: FakeChat
@@ -116,6 +116,10 @@ describe('match', () => {
     for (const id of ['1', '2', '3', '4']) await chat.tap(id, prompts.nobody)
     const board = chat.group.find(m => m.text.includes('User1 →'))!
     for (const id of ['1', '2', '3', '4']) expect(board.text).toContain(`User${id} → Nobody`)
+
+    const replies = chat.group.filter(m => m.replyTo !== undefined)
+    expect(replies.map(m => m.replyTo)).toEqual([chat.messages.indexOf(board)])
+    expect(lines.nobodyBurned).toContain(replies[0]!.text)
   })
 
   it('rejects a button from an earlier match', async () => {
