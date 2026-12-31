@@ -10,7 +10,6 @@ interface Sent {
   chatId: string
   text: string
   buttons: Button[]
-  replyTo?: number
   removed?: boolean
 }
 
@@ -88,10 +87,10 @@ export class FakeChat {
 
   private open(): Room {
     const telegram: Telegram = {
-      send: async (chatId, text, buttons = [], replyTo) => {
+      send: async (chatId, text, buttons = []) => {
         if (this.blocked.has(chatId)) return null
         for (const b of buttons) if ('data' in b && Buffer.byteLength(b.data) > 64) throw new Error('Button data is too long')
-        return this.messages.push({ chatId, text, buttons, replyTo }) - 1
+        return this.messages.push({ chatId, text, buttons }) - 1
       },
       edit: async (chatId, messageId, text, buttons = []) => {
         if (this.messages[messageId]?.chatId !== chatId) throw new Error('Edited a message from another chat')

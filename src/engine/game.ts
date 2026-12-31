@@ -149,10 +149,11 @@ function pick(
       : 'invalid-target'
   }
 
+  const before = state.picks[player.id]
   state.picks[player.id] = targetId
 
   if (state.phase === 'vote') {
-    events.push({ type: 'voted', playerId: player.id, targetId })
+    if (before !== targetId) events.push({ type: 'voted', playerId: player.id, targetId, changed: before !== undefined })
     if (state.players.every(p => !p.alive || p.id in state.picks)) resolveVote(state, events, now)
     return
   }

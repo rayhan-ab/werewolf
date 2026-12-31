@@ -16,7 +16,7 @@ export function narrate(event: GameEvent, state: GameState, rng: Rng): Message[]
     case 'started':
       return group('started', { count: state.players.length })
     case 'role': {
-      const pack = event.packIds.length ? ` Your pack: ${event.packIds.map(nameOf).join(', ')}.` : ''
+      const pack = event.packIds.length ? ` The rest of your pack is ${listNames(event.packIds.map(nameOf))}.` : ''
       return [dm(event.playerId, roleIntro[event.role] + pack)]
     }
     case 'night':
@@ -35,6 +35,10 @@ export function narrate(event: GameEvent, state: GameState, rng: Rng): Message[]
       return group('discussion', { seconds: DISCUSSION_MS / 1000 })
     case 'vote':
       return group('vote', { seconds: VOTE_MS / 1000 })
+    case 'voted': {
+      const target = event.targetId === null ? 'nobody' : nameOf(event.targetId)
+      return group(event.changed ? 'changedVote' : event.targetId === null ? 'votedNobody' : 'voted', { voter: nameOf(event.playerId), target })
+    }
     case 'burned':
       return group(event.role === 'werewolf' ? 'burnedWolf' : 'burnedVillage', { name: nameOf(event.playerId), role: roleNames[event.role] })
     case 'nobody-burned':

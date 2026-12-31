@@ -39,12 +39,11 @@ export function telegramApi(token: string, baseUrl = 'https://api.telegram.org')
   }
 
   return {
-    async send(chatId, text, buttons, replyTo) {
+    async send(chatId, text, buttons) {
       const body = {
         chat_id: chatId,
         text,
-        reply_markup: keyboard(buttons),
-        reply_parameters: replyTo === undefined ? undefined : { message_id: replyTo, allow_sending_without_reply: true }
+        reply_markup: keyboard(buttons)
       }
       const reply = await attempt('sendMessage', body, true)
       return reply.result?.message_id ?? null

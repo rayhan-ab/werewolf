@@ -75,7 +75,7 @@ export type GameEvent =
   | { type: 'nobody-killed'; saved: boolean }
   | { type: 'discussion' }
   | { type: 'vote' }
-  | { type: 'voted'; playerId: string; targetId: string | null }
+  | { type: 'voted'; playerId: string; targetId: string | null; changed: boolean }
   | { type: 'burned'; playerId: string; role: Role }
   | { type: 'nobody-burned' }
   | { type: 'removed'; playerId: string; role: Role }

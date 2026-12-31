@@ -3,7 +3,7 @@ export type Button = { text: string; data: string } | { text: string; url: strin
 /** What the game needs from Telegram. Tests use a fake one. */
 export interface Telegram {
   /** Returns the new message's id, or null when Telegram refused it, for example because the player blocked the bot. */
-  send(chatId: string, text: string, buttons?: Button[], replyTo?: number): Promise<number | null>
+  send(chatId: string, text: string, buttons?: Button[]): Promise<number | null>
   /** Leaving out buttons removes the ones already there. */
   edit(chatId: string, messageId: number, text: string, buttons?: Button[]): Promise<void>
   /** Removes the bot's own messages. This works without being an admin. */

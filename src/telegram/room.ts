@@ -6,20 +6,18 @@ import { fill, narrate, rollCall, timeText, warningText } from '../text/narrate'
 import { joinLink, pickData, type RoomRequest } from './route'
 import type { Button, Telegram, User } from './types'
 
-/** Telegram allows about 20 messages a minute in a group, so the vote and lobby lists are edited at most this often. */
+/** Telegram allows about 20 messages a minute in a group, so votes that arrive close together share a message. */
+const VOTE_GAP_MS = 4000
 const BOARD_EDIT_MS = 4000
 const FAKE_NAMES = ['Arkan', 'Bryan', 'Citra', 'Daffa', 'Fathir', 'Gavin', 'Keisha', 'Nayla', 'Raka', 'Salsa', 'Vania', 'Zahra']
 
 /** These get a group message of their own. */
 const OPENS_PHASE = new Set<GameEvent['type']>(['night', 'discussion', 'vote', 'ended'])
 
-/** One group message that is edited in place: the join list, or the running vote. */
+/** The join list, one group message that is edited in place. */
 interface Board {
-  kind: 'lobby' | 'vote'
   messageId: number
   header: string
-  /** Voter name mapped to their choice. The game forgets votes when the phase ends, the board must not. */
-  votes: Record<string, string>
   editedAt: number
   dirty: boolean
 }
@@ -29,6 +27,8 @@ export interface RoomData {
   matchId: number
   game: GameState | null
   board: Board | null
+  /** Votes the group has not been told about yet, and when it was last told about one. */
+  votes: { lines: string[]; sentAt: number }
   /** How many of the current phase's reminders are behind us. */
   reminded: number
   /** Messages about the time left. They are deleted once the phase is over. */
@@ -57,7 +57,7 @@ export interface RoomOptions {
 export class Room {
   private queue: Promise<unknown> = Promise.resolve()
   private loaded = false
-  private data: RoomData = { matchId: 0, game: null, board: null, reminded: 0, reminderIds: [] }
+  private data: RoomData = { matchId: 0, game: null, board: null, votes: { lines: [], sentAt: 0 }, reminded: 0, reminderIds: [] }
 
   constructor(private readonly options: RoomOptions) {}
 
@@ -78,6 +78,7 @@ export class Room {
       else {
         await this.remind()
         await this.refreshBoard()
+        await this.sendVotes()
       }
     })
   }
@@ -95,9 +96,9 @@ export class Room {
   }
 
   private async persist() {
-    const { game, board } = this.data
+    const { game, board, votes } = this.data
     await this.options.store.save(this.data)
-    const times = [game?.deadline, this.nextReminderAt(), board?.dirty ? board.editedAt + BOARD_EDIT_MS : null].filter(time => time != null)
+    const times = [game?.deadline, this.nextReminderAt(), board?.dirty ? board.editedAt + BOARD_EDIT_MS : null, votes.lines.length ? votes.sentAt + VOTE_GAP_MS : null].filter(time => time != null)
     await this.options.store.wakeAt(times.length ? Math.min(...times) : null)
   }
 
@@ -177,10 +178,10 @@ export class Room {
       return
     }
 
-    this.data = { matchId: this.data.matchId + 1, game: createGame(host, now()), board: null, reminded: 0, reminderIds: [] }
+    this.data = { matchId: this.data.matchId + 1, game: createGame(host, now()), board: null, votes: { lines: [], sentAt: 0 }, reminded: 0, reminderIds: [] }
     this.scheduleReminders()
     await this.persist()
-    await this.openBoard('lobby', fill(lobbyLines.open, { min: MIN_PLAYERS, max: MAX_PLAYERS }))
+    await this.openBoard(fill(lobbyLines.open, { min: MIN_PLAYERS, max: MAX_PLAYERS }))
   }
 
   private async join(user: User) {
@@ -238,13 +239,10 @@ export class Room {
       this.data.game = null
       return void (await this.sayInGroup(fill(lobbyLines.closed[closed.reason], { count: state.players.length, min: MIN_PLAYERS })))
     }
-    const voteId = this.data.board?.kind === 'vote' && state.phase !== 'vote' ? this.data.board.messageId : undefined
     if (events.some(e => e.type === 'started')) await this.closeBoard(lobbyLines.started)
-    // The final count is shown before the result of the vote is announced.
-    else if (voteId !== undefined) await this.closeBoard()
     else await this.refreshBoard()
 
-    await this.announce(step, voteId)
+    await this.announce(step)
     if (state.phase === 'ended') {
       this.data.game = null
       return
@@ -253,15 +251,15 @@ export class Room {
     await this.moveFakePlayers()
   }
 
-  /** The result of a vote replies to the vote list, so people can jump back to who voted for whom. */
-  private async announce({ state, events }: Step, voteId: number | undefined) {
+  private async announce({ state, events }: Step) {
     const { telegram, rng } = this.options
     const results: string[] = []
     const next: string[] = []
     const dms: Promise<unknown>[] = []
     for (const event of events) {
       for (const message of narrate(event, state, rng)) {
-        if (message.to === 'group') (OPENS_PHASE.has(event.type) ? next : results).push(message.text)
+        if (event.type === 'voted') this.data.votes.lines.push(message.text)
+        else if (message.to === 'group') (OPENS_PHASE.has(event.type) ? next : results).push(message.text)
         else if (!isFake(message.playerId)) dms.push(telegram.send(message.playerId, message.text))
       }
       if (event.type === 'extended') await this.sayUntilPhaseEnds(lobbyLines.extended)
@@ -270,12 +268,20 @@ export class Room {
     // The final results already list everyone.
     if (events.some(e => e.type === 'burned' || e.type === 'nobody-burned') && state.phase !== 'ended') results.push(rollCall(state))
     await Promise.all(dms)
+    // Every vote is out before the result is.
+    await this.sendVotes(state.phase !== 'vote')
 
     // Two messages, so a death is not buried under the next phase.
-    if (results.length) await this.sayInGroup(results.join('\n\n'), voteId)
-    if (!next.length) return
-    if (events.some(e => e.type === 'vote')) await this.openBoard('vote', next.join('\n\n'))
-    else await this.sayInGroup(next.join('\n\n'))
+    if (results.length) await this.sayInGroup(results.join('\n\n'))
+    if (next.length) await this.sayInGroup(next.join('\n\n'))
+  }
+
+  /** Each vote is a new message, so the talk can react to it. */
+  private async sendVotes(now = false) {
+    const { lines, sentAt } = this.data.votes
+    if (!lines.length || (!now && this.options.now() < sentAt + VOTE_GAP_MS)) return
+    this.data.votes = { lines: [], sentAt: this.options.now() }
+    await this.sayInGroup(lines.join('\n'))
   }
 
   private async sendPrompts(state: GameState) {
@@ -320,23 +326,14 @@ export class Room {
     }
   }
 
-  private updateBoard({ state, events }: Step) {
-    const { board } = this.data
-    if (!board) return
-    for (const event of events) {
-      if (event.type === 'voted') {
-        board.votes[nameOf(state, event.playerId)] = event.targetId === null ? prompts.nobody : nameOf(state, event.targetId)
-      } else if (event.type !== 'joined' && event.type !== 'left') {
-        continue
-      }
-      board.dirty = true
-    }
+  private updateBoard({ events }: Step) {
+    if (this.data.board && events.some(e => e.type === 'joined' || e.type === 'left')) this.data.board.dirty = true
   }
 
-  private async openBoard(kind: Board['kind'], header: string) {
+  private async openBoard(header: string) {
     const { telegram, chatId, now } = this.options
-    const board: Board = { kind, header, votes: {}, messageId: 0, editedAt: now(), dirty: false }
-    const messageId = await telegram.send(chatId, this.boardText(board), this.boardButtons(board))
+    const board: Board = { header, messageId: 0, editedAt: now(), dirty: false }
+    const messageId = await telegram.send(chatId, this.boardText(board), this.joinButton())
     this.data.board = messageId === null ? null : { ...board, messageId }
   }
 
@@ -345,7 +342,7 @@ export class Room {
     if (!board?.dirty || this.options.now() < board.editedAt + BOARD_EDIT_MS) return
     board.dirty = false
     board.editedAt = this.options.now()
-    await this.options.telegram.edit(this.options.chatId, board.messageId, this.boardText(board), this.boardButtons(board))
+    await this.options.telegram.edit(this.options.chatId, board.messageId, this.boardText(board), this.joinButton())
   }
 
   private async closeBoard(note?: string) {
@@ -356,19 +353,18 @@ export class Room {
     await this.options.telegram.edit(this.options.chatId, board.messageId, text)
   }
 
-  private boardText({ kind, header, votes }: Board): string {
+  private boardText({ header }: Board): string {
     const players = this.data.game?.players ?? []
-    const list = kind === 'lobby' ? players.map((p, i) => `${i + 1}. ${p.name}`) : Object.entries(votes).map(([voter, choice]) => `${voter} → ${choice}`)
-    return list.length ? `${header}\n\n${list.join('\n')}` : header
+    return [header, players.map((p, i) => `${i + 1}. ${p.name}`).join('\n')].filter(Boolean).join('\n\n')
   }
 
-  private boardButtons({ kind }: Board): Button[] | undefined {
+  private joinButton(): Button[] {
     const { botUsername, chatId } = this.options
-    return kind === 'lobby' ? [{ text: lobbyLines.join, url: joinLink(botUsername, chatId) }] : undefined
+    return [{ text: lobbyLines.join, url: joinLink(botUsername, chatId) }]
   }
 
-  private async sayInGroup(text: string, replyTo?: number): Promise<number | null> {
-    return this.options.telegram.send(this.options.chatId, text, undefined, replyTo)
+  private async sayInGroup(text: string): Promise<number | null> {
+    return this.options.telegram.send(this.options.chatId, text)
   }
 }
 

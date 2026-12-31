@@ -33,6 +33,9 @@ export const lines = {
   discussion: ['You have {seconds} seconds. Point fingers. Make it entertaining.', "{seconds} seconds to argue. Somebody here is full of rubbish. Find them."],
   warning: ['{seconds} seconds left. Say something useful for once.', '{seconds} seconds. Stop typing essays and pick a target.'],
   vote: ['Time to burn someone. Vote in the DM, {seconds} seconds.', 'Shut up and vote. DM, {seconds} seconds.'],
+  voted: ['{voter} votes for {target}.', '{voter} wants to burn {target}.', '{voter} points at {target}. Any last words?'],
+  votedNobody: ['{voter} votes for nobody. Coward.', "{voter} won't burn anyone. How bloody brave."],
+  changedVote: ['{voter} flips to {target}. Suspicious as hell.', '{voter} changes to {target}. Make up your damn mind.'],
   burnedVillage: [
     'You burned {name}. They were a {role}. Nice job, dumbasses.',
     '{name} is ash, and they were a {role}. The wolves would like to thank you idiots.'

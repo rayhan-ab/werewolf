@@ -138,19 +138,32 @@ describe('match', () => {
     expect(discussion).not.toContain(victim.name)
   })
 
-  it('shows every vote in the group', async () => {
+  it('tells the group about each vote in a new message', async () => {
     await startFour()
     await chat.skipPhase()
     await chat.skipPhase()
-    expect(chat.state().game!.phase).toBe('vote')
-    for (const id of ['1', '2', '3', '4']) await chat.tap(id, prompts.nobody)
-    const board = chat.group.find(m => m.text.includes('User1 →'))!
-    for (const id of ['1', '2', '3', '4']) expect(board.text).toContain(`User${id} → Nobody`)
+    const before = chat.group.length
 
-    const replies = chat.group.filter(m => m.replyTo !== undefined)
-    expect(replies.map(m => m.replyTo)).toEqual([chat.messages.indexOf(board)])
-    expect(lines.nobodyBurned.some(line => replies[0]!.text.startsWith(line))).toBe(true)
-    expect(replies[0]!.text).toContain('🟢 User1\n🟢 User2\n🟢 User3\n🟢 User4')
+    await chat.tap('1', 'User2')
+    const [vote] = chat.group.slice(before)
+    expect(vote!.text).toMatch(/User1 .*User2/)
+
+    await chat.tap('1', 'User2')
+    chat.time += 5000
+    await chat.tap('1', 'User3')
+    expect(chat.group.slice(before).map(m => m.text)).toEqual([vote!.text, expect.stringMatching(/User1 (flips|changes) to User3/)])
+  })
+
+  it('puts votes that arrive together in one message, all before the result', async () => {
+    await startFour()
+    await chat.skipPhase()
+    await chat.skipPhase()
+    const before = chat.group.length
+    for (const id of ['1', '2', '3', '4']) await chat.tap(id, prompts.nobody)
+    const [first, rest, result] = chat.group.slice(before).map(m => m.text)
+    expect(first).toContain('User1')
+    expect(rest!.split('\n')).toEqual([2, 3, 4].map(n => expect.stringContaining(`User${n} `)))
+    expect(lines.nobodyBurned.some(line => result!.startsWith(line))).toBe(true)
   })
 
   it('lists the living and the dead with their role after a vote', async () => {
