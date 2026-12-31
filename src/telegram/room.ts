@@ -3,7 +3,7 @@ import { applyAction, createGame, expirePhase, targetsFor } from '../engine/game
 import type { GameEvent, GameState, Rng, Step } from '../engine/types'
 import { fill, narrate, rollCall, timeText, warningText } from '../text/narrate'
 import { tag } from '../text/tag'
-import { type Texts, textsFor, type Tone, toneNames, TONES } from '../text/texts'
+import { type Texts, textsFor, type Tone, TONES } from '../text/texts'
 import { guide } from './guide'
 import { joinLink, pickData, type RoomRequest, toneData } from './route'
 import type { Button, Telegram, User } from './types'
@@ -92,7 +92,7 @@ export class Room {
   }
 
   private get texts(): Texts {
-    return textsFor(this.data.tone)
+    return textsFor({ language: 'en', tone: this.data.tone })
   }
 
   /** Runs one request at a time, so messages stay in order and two taps cannot overwrite each other. */
@@ -142,7 +142,7 @@ export class Room {
     if (game.phase !== 'lobby') return this.sayUntilPhaseEnds(warningText(left / 1000, this.texts, rng))
     const count = game.players.length
     const line = count < MIN_PLAYERS ? this.texts.lobby.reminder : this.texts.lobby.reminderReady
-    await this.sayUntilPhaseEnds(fill(line, { time: timeText(left), count, min: MIN_PLAYERS }))
+    await this.sayUntilPhaseEnds(fill(line, { time: timeText(left, this.texts), count, min: MIN_PLAYERS }))
   }
 
   private async sayUntilPhaseEnds(text: string) {
@@ -232,7 +232,7 @@ export class Room {
   }
 
   private toneButtons(): Button[] {
-    return TONES.map(tone => ({ text: tone === this.data.tone ? `✅ ${toneNames[tone]}` : toneNames[tone], data: toneData(tone) }))
+    return TONES.map(tone => ({ text: tone === this.data.tone ? `✅ ${this.texts.settings[tone]}` : this.texts.settings[tone], data: toneData(tone) }))
   }
 
   private async join(user: User) {

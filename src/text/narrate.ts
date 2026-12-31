@@ -20,7 +20,7 @@ export function narrate(event: GameEvent, state: GameState, texts: Texts, rng: R
     case 'started':
       return group('started', { count: state.players.length })
     case 'role': {
-      const pack = event.packIds.length ? ` ${fill(dms.pack, { names: listNames(event.packIds.map(nameOf)) })}` : ''
+      const pack = event.packIds.length ? ` ${fill(dms.pack, { names: listNames(event.packIds.map(nameOf), texts) })}` : ''
       return [dm(event.playerId, roleIntro[event.role] + pack)]
     }
     case 'night':
@@ -40,8 +40,9 @@ export function narrate(event: GameEvent, state: GameState, texts: Texts, rng: R
     case 'vote':
       return group('vote', { seconds: VOTE_MS / 1000 })
     case 'voted': {
-      const target = event.targetId === null ? 'nobody' : tagOf(event.targetId)
-      return group(event.changed ? 'changedVote' : event.targetId === null ? 'votedNobody' : 'voted', { voter: tagOf(event.playerId), target })
+      const voter = tagOf(event.playerId)
+      if (event.targetId === null) return group(event.changed ? 'changedToNobody' : 'votedNobody', { voter })
+      return group(event.changed ? 'changedVote' : 'voted', { voter, target: tagOf(event.targetId) })
     }
     case 'burned':
       return group(event.role === 'werewolf' ? 'burnedWolf' : 'burnedVillage', { name: tagOf(event.playerId), role: roleNames[event.role] })
@@ -69,13 +70,14 @@ export function rollCall({ players }: GameState): string {
 }
 
 /** Example: "Arkan, Bryan and Citra". */
-export const listNames = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
+export const listNames = (names: string[], { words }: Texts) =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${words.and} ${names.at(-1)}`
 
 /** Example: "2 minutes" or "30 seconds". */
-export function timeText(ms: number): string {
+export function timeText(ms: number, { words }: Texts): string {
   const seconds = ms / 1000
-  if (seconds < 60) return `${seconds} seconds`
-  return seconds === 60 ? '1 minute' : `${seconds / 60} minutes`
+  if (seconds < 60) return fill(words.seconds, { count: seconds })
+  return seconds === 60 ? words.minute : fill(words.minutes, { count: seconds / 60 })
 }
 
 export const warningText = (seconds: number, texts: Texts, rng: Rng) => fill(pick(texts.lines.warning, rng), { seconds })

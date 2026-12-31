@@ -1,9 +1,20 @@
 import type { ErrorCode, GameEvent, Role } from '../engine/types'
-import { polite } from './en/polite'
-import { rude } from './en/rude'
+import * as enPolite from './en/polite'
+import * as enRude from './en/rude'
+import * as idPolite from './id/polite'
+import * as idRude from './id/rude'
+
+export const LANGUAGES = ['en', 'id'] as const
+export type Language = (typeof LANGUAGES)[number]
 
 export const TONES = ['rude', 'polite'] as const
 export type Tone = (typeof TONES)[number]
+
+/** How the bot talks in a group. */
+export interface Voice {
+  language: Language
+  tone: Tone
+}
 
 /** Several versions of one line. The bot picks one at random. */
 type Versions = readonly [string, ...string[]]
@@ -20,6 +31,7 @@ type LineKey =
   | 'voted'
   | 'votedNobody'
   | 'changedVote'
+  | 'changedToNobody'
   | 'burnedVillage'
   | 'burnedWolf'
   | 'nobodyBurned'
@@ -32,6 +44,8 @@ type CloseReason = Extract<GameEvent, { type: 'closed' }>['reason']
 
 /** Everything the bot says in a group and its games, in one language and tone. */
 export interface Texts {
+  /** Small words the code puts together itself. */
+  words: Record<'and' | 'seconds' | 'minute' | 'minutes', string>
   roleIntro: Record<Role, string>
   lines: Record<LineKey, Versions>
   /** Sent to the victim only. */
@@ -60,14 +74,18 @@ export interface Texts {
     amounts: Record<'always' | 'fromPlayers' | 'ranges' | 'range', string>
     roles: Record<Role, string>
   }
-  settings: Record<'current' | 'adminOnly' | 'locked', string>
+  settings: Record<'current' | Tone | 'adminOnly' | 'locked', string>
 }
 
-export const toneNames: Record<Tone, string> = { rude: 'Rude', polite: 'Polite' }
+/** Each in its own language, so people find theirs. */
+export const languageNames: Record<Language, string> = { en: 'English', id: 'Bahasa Indonesia' }
 
-const english: Record<Tone, Texts> = { rude, polite }
+const packs: Record<Language, Record<Tone, Texts>> = {
+  en: { rude: enRude.rude, polite: enPolite.polite },
+  id: { rude: idRude.rude, polite: idPolite.polite }
+}
 
-/** Used in the bot's own DM, where no group's settings apply. */
-export const DEFAULT_TONE: Tone = 'rude'
+/** Used in new groups, and always in the bot's own DM, where no group's settings apply. */
+export const DEFAULT_VOICE: Voice = { language: 'en', tone: 'rude' }
 
-export const textsFor = (tone: Tone): Texts => english[tone]
+export const textsFor = ({ language, tone }: Voice): Texts => packs[language][tone]

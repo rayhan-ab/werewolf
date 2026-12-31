@@ -10,10 +10,11 @@ export const ROLES = ['villager', 'werewolf', 'seer', 'doctor'] as const satisfi
 export const guideData = (topic: Role | null) => `g:${topic ?? ''}`
 
 /** The role list, or one role's page with a button back to the list. */
-export function guide(topic: Role | null, { guide: texts }: Texts): { text: string; buttons: Button[] } {
+export function guide(topic: Role | null, allTexts: Texts): { text: string; buttons: Button[] } {
+  const texts = allTexts.guide
   if (!topic) return { text: texts.menu, buttons: ROLES.map(role => ({ text: roleNames[role], data: guideData(role) })) }
 
-  const amount = topic === 'villager' ? texts.villagerAmount : howMany(topic, texts.amounts)
+  const amount = topic === 'villager' ? texts.villagerAmount : howMany(topic, allTexts)
   return {
     text: [roleNames[topic], '', texts.roles[topic], '', amount].join('\n'),
     buttons: [{ text: texts.back, data: guideData(null) }]
@@ -21,7 +22,8 @@ export function guide(topic: Role | null, { guide: texts }: Texts): { text: stri
 }
 
 /** Reads the real role split, so the guide cannot go out of date. */
-function howMany(role: Role, texts: Texts['guide']['amounts']): string {
+function howMany(role: Role, allTexts: Texts): string {
+  const texts = allTexts.guide.amounts
   const ranges: { from: number; to: number; amount: number }[] = []
   for (let count = MIN_PLAYERS; count <= MAX_PLAYERS; count++) {
     const amount = rolesFor(count).filter(r => r === role).length
@@ -33,6 +35,6 @@ function howMany(role: Role, texts: Texts['guide']['amounts']): string {
   const [first, ...more] = ranges.filter(range => range.amount)
   if (!first) return ''
   const values = { ...first, role: roleNames[role], players: first.from }
-  if (more.length) return fill(texts.ranges, { ...values, rest: listNames(more.map(range => fill(texts.range, range))) })
+  if (more.length) return fill(texts.ranges, { ...values, rest: listNames(more.map(range => fill(texts.range, range)), allTexts) })
   return fill(first.from === MIN_PLAYERS ? texts.always : texts.fromPlayers, values)
 }

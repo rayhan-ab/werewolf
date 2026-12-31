@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { textsFor, TONES } from '../src/text/texts'
+import { DEFAULT_VOICE, LANGUAGES, textsFor, TONES } from '../src/text/texts'
 
 /** Every text by its path, for example "lines.killed". Versions of one line are kept together. */
 function flatten(value: unknown, path = ''): [string, string[]][] {
@@ -7,18 +7,39 @@ function flatten(value: unknown, path = ''): [string, string[]][] {
   if (Array.isArray(value)) return [[path, value as string[]]]
   return Object.entries(value as object).flatMap(([key, child]) => flatten(child, path ? `${path}.${key}` : key))
 }
-const blanks = (text: string) => [...new Set(text.match(/\{\w+\}/g))].sort().join()
+const blanksIn = (texts: string[]) => new Set(texts.join().match(/\{\w+\}/g))
 
-describe.each(TONES.filter(tone => tone !== 'rude'))('%s texts', tone => {
-  const original = new Map(flatten(textsFor('rude')))
+const SWEARING = {
+  en: /\b(damn\w*|rubbish\w*|rubbish|backside\w*|backside|damn|idiots?|gits?|cowards?|bloody|plonkers?|rubbish|muppets?|pillocks?|sod|numpties?|gits?)\b/i,
+  id: /\b(anjir|anjir|kampret|bego|bego|bego|sialan|sialan|kampret|bacot|mampus|sialan|cupu|kampret|sialan|kampret|sialan|kampret|sempak)\b/i
+}
 
-  it.each(flatten(textsFor(tone)))('%s only uses blanks the bot fills in', (path, versions) => {
-    const known = original.get(path)!.join()
-    for (const text of versions) for (const blank of text.match(/\{\w+\}/g) ?? []) expect(known).toContain(blank)
-    expect(versions.some(text => blanks(text) === blanks(original.get(path)![0]!))).toBe(true)
+const voices = LANGUAGES.flatMap(language => TONES.map(tone => ({ language, tone })))
+
+describe.each(voices)('$language $tone texts', voice => {
+  const all = flatten(textsFor(voice))
+  const original = new Map(flatten(textsFor(DEFAULT_VOICE)))
+
+  it('fill in the same blanks as the original', () => {
+    for (const [path, versions] of all) {
+      const known = blanksIn(original.get(path)!)
+      const used = blanksIn(versions)
+      expect([path, [...used].sort()]).toEqual([path, [...known].sort()])
+    }
   })
-})
 
-it.each(TONES)('%s texts have no colon in the middle of a sentence', tone => {
-  for (const [, versions] of flatten(textsFor(tone))) for (const text of versions) expect(text).not.toMatch(/\w: /)
+  it('have no colon in the middle of a sentence', () => {
+    for (const [, versions] of all) for (const text of versions) expect(text).not.toMatch(/\w: /)
+  })
+
+  it('never mock who someone is', () => {
+    const text = all.flatMap(([, versions]) => versions).join('\n')
+    expect(text).not.toMatch(/\b(lonte|perek|banci|bencong|monyet|autis|idiot|cacat)\b/i)
+  })
+
+  it('swear only when rude', () => {
+    const swearing = all.flatMap(([, versions]) => versions).filter(text => SWEARING[voice.language].test(text))
+    if (voice.tone === 'polite') expect(swearing).toEqual([])
+    else expect(swearing.length).toBeGreaterThan(20)
+  })
 })

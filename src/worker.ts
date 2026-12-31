@@ -5,7 +5,7 @@ import { Room, type RoomData } from './telegram/room'
 import { type RoomRequest, type Route, route } from './telegram/route'
 import type { Update } from './telegram/types'
 import { infoLines } from './text/lines'
-import { DEFAULT_TONE, textsFor } from './text/texts'
+import { DEFAULT_VOICE, textsFor } from './text/texts'
 
 export interface Env {
   ROOMS: DurableObjectNamespace<GroupRoom>
@@ -21,7 +21,7 @@ export interface Env {
 const api = (env: Env) => telegramApi(env.TELEGRAM_BOT_TOKEN, env.TELEGRAM_API_URL)
 
 async function showGuide({ chatId, topic, tap }: Extract<Route, { to: 'guide' }>, env: Env) {
-  const { text, buttons } = guide(topic, textsFor(DEFAULT_TONE))
+  const { text, buttons } = guide(topic, textsFor(DEFAULT_VOICE))
   if (!tap) return void (await api(env).send(chatId, text, buttons))
   await Promise.all([api(env).toast(tap.callbackId), api(env).edit(chatId, tap.messageId, text, buttons)])
 }
@@ -70,7 +70,7 @@ export default {
     try {
       const update = await request.json<Update>()
       const target = route(update, env.TELEGRAM_BOT_USERNAME)
-      if (target.to === 'reply') await api(env).send(target.chatId, target.reply === 'rules' ? textsFor(DEFAULT_TONE).rules : infoLines[target.reply])
+      if (target.to === 'reply') await api(env).send(target.chatId, target.reply === 'rules' ? textsFor(DEFAULT_VOICE).rules : infoLines[target.reply])
       if (target.to === 'guide') await showGuide(target, env)
       if (target.to === 'room') {
         await env.ROOMS.get(env.ROOMS.idFromName(target.chatId)).handle(target.chatId, target.request, update.message?.chat.title)

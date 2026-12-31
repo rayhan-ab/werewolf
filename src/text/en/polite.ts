@@ -2,6 +2,7 @@ import type { Texts } from '../texts'
 
 // British English. No colons in the middle of a sentence. Friendly and plain, without swearing or insults.
 export const polite: Texts = {
+  words: { and: 'and', seconds: '{count} seconds', minute: '1 minute', minutes: '{count} minutes' },
   roleIntro: {
     villager: "You're a Villager. You don't have a special power, but you can still talk and vote.",
     werewolf: "You're a Werewolf. Pick someone to eat each night, and try not to get caught.",
@@ -26,6 +27,7 @@ export const polite: Texts = {
     voted: ['{voter} votes for {target}.', '{voter} thinks it could be {target}.', "{voter} votes for {target}. Let's hear what they have to say."],
     votedNobody: ['{voter} votes for nobody.', "{voter} doesn't want to burn anyone today."],
     changedVote: ['{voter} changes to {target}.', '{voter} changed their mind and now votes for {target}.'],
+    changedToNobody: ['{voter} changed their mind and now votes for nobody.'],
     burnedVillage: ['{name} was burnt and they were a {role}. Not a wolf, sorry.', 'The village burnt {name} who was a {role}. Better luck tomorrow.'],
     burnedWolf: ['{name} was burnt and they were a Werewolf. Well done!', 'The village burnt {name} who really was a Werewolf. Nice work.'],
     nobodyBurned: ["You couldn't agree, so nobody was burnt today.", 'Nobody was burnt today.'],
@@ -132,7 +134,9 @@ export const polite: Texts = {
     }
   },
   settings: {
-    current: "I'm polite in this group. An admin can change that when there's no game running.",
+    current: "I'm polite in this group and I speak English. An admin can change that when there's no game running.",
+    rude: 'Rude',
+    polite: 'Polite',
     adminOnly: 'Only an admin of this group can change this.',
     locked: 'Please finish the current game first, then you can change this.'
   }

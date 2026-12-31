@@ -2,6 +2,7 @@ import type { Texts } from '../texts'
 
 // British English. No colons in the middle of a sentence. Swear and roast how people play. Never mock who they are (race, religion, gender, sexuality, disability).
 export const rude: Texts = {
+  words: { and: 'and', seconds: '{count} seconds', minute: '1 minute', minutes: '{count} minutes' },
   roleIntro: {
     villager: "You're a Villager. You can do bugger all at night, but at least try to be useful when everyone's talking.",
     werewolf: "You're a Werewolf. Eat people, lie about it and try not to mess it up.",
@@ -36,6 +37,7 @@ export const rude: Texts = {
     voted: ['{voter} votes for {target}.', "{voter} votes for {target} cause it's obvious, innit.", '{voter} votes for {target} who should probably say something.'],
     votedNobody: ['{voter} votes for nobody, the big coward.', '{voter} votes for nobody because picking someone is apparently too much bloody effort.'],
     changedVote: ['{voter} flips to {target}, which is dodgy as hell.', '{voter} changes to {target}. Make your mind up, bruv.'],
+    changedToNobody: ['{voter} takes the vote back because they bottled it.'],
     burnedVillage: ['You burnt {name} who was a {role}. Nice one, numpties.', '{name} was a {role} and you numpties burnt them anyway.'],
     burnedWolf: ['You burnt {name} and they really were a Werewolf. Bloody hell, you got one.', "{name} was a Werewolf. You lot actually got one and I'm bloody gobsmacked."],
     nobodyBurned: ['Nobody got burnt. You shouted at each other for nothing.', "Nobody dies today because you useless plonkers couldn't agree on anyone."],
@@ -142,7 +144,9 @@ export const rude: Texts = {
     }
   },
   settings: {
-    current: "I'm rude in this group. If that upsets you, an admin can change it when there's no game running.",
+    current: "I'm rude in this group and I speak English. If that upsets you, an admin can change it when there's no game running.",
+    rude: 'Rude',
+    polite: 'Polite',
     adminOnly: "Only admins can change this, and you're not one, mate.",
     locked: 'Finish the bloody game first, then you can change it.'
   }
