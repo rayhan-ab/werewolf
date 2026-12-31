@@ -1,6 +1,6 @@
 import type { Texts } from '../texts'
 
-// Bahasa Indonesia, gua and lo. No colons in the middle of a sentence. Swear and roast how people play. Never mock who they are (race, religion, gender, sexuality, disability), so no lonte, banci or monyet. Keep genital words rare.
+// Bahasa Indonesia, gua and lo. It has its own jokes and is not a translation of the English lines, so do not "sync" them. No colons in the middle of a sentence. Swear and roast how people play. Never mock who they are (race, religion, gender, sexuality, disability), so no lonte, banci or monyet. Keep genital words rare.
 export const rude: Texts = {
   words: { and: 'dan', seconds: '{count} detik', minute: '1 menit', minutes: '{count} menit' },
   roleIntro: {
@@ -16,28 +16,28 @@ export const rude: Texts = {
     ],
     night: ['Malam {round}. Tidur lo semua, jangan bacot. Yang punya kerjaan, kerjain di DM.', 'Malam {round}. Pada tidur sana, anjir. Yang ada tugas cek DM.'],
     killed: [
-      '{name} dimakan semalem. Dia {role}, kalo masih ada yang peduli.',
-      'Pagi, kampret. Potongan badan {name} ada di mana-mana. Dia {role}.',
+      'Turut berduka buat {name}, semalem jadi santapan serigala. Ternyata {role}, anjir.',
+      'Pagi, kampret. {name} gak bakal bales chat lagi, semalem dimakan serigala. Ternyata {role}.',
       'Serigala makan {name} yang ternyata {role}. Gak ada yang denger soalnya lo semua tidur kayak kebo.'
     ],
     saved: ['Serigala udah mau makan orang, tapi diusir sama Doctor. Gak ada yang mati.', 'Harusnya semalem ada yang mampus. Bilang makasih ke Doctor, hoki banget lo pada, kampret.'],
-    nobodyKilled: ['Semalem gak ada yang mati. Woy serigala, lo ngapain aja, sialan?', 'Semua masih idup gara-gara serigalanya lupa makan. Bego banget, anjir.'],
+    nobodyKilled: ['Semalem gak ada yang mati. Woy serigala, lo ngapain aja, sialan?', 'Lah, masih lengkap semua? Serigalanya lagi diet apa gimana?'],
     discussion: ['Buruan ngomong. Lo punya {seconds} detik buat nyari siapa yang ngibul.', 'Silakan bacot {seconds} detik. Ada kampret yang lagi ngibul di sini, cari sampe ketemu.'],
-    warning: ['Sisa {seconds} detik. Kalo tau sesuatu ya ngomong, bego.', 'Sisa {seconds} detik dan lo semua masih gak tau siapa orangnya, kan?'],
+    warning: ['Sisa {seconds} detik. Kalo tau sesuatu ya ngomong, bego.', 'Sisa {seconds} detik dan grupnya malah sepi kayak kuburan.'],
     vote: ['Waktunya bakar orang. Vote di DM, lo punya {seconds} detik.', 'Udah jangan bacot, vote sana di DM. Lo punya {seconds} detik.'],
     voted: ['{voter} vote {target}.', '{voter} yakin banget {target} biang keroknya.', '{voter} vote {target}, suruh ngomong tuh orangnya.'],
-    votedNobody: ['{voter} gak vote siapa-siapa, cupu banget anjir.', '{voter} gak milih siapa-siapa soalnya mikir dikit aja males.'],
+    votedNobody: ['{voter} gak vote siapa-siapa, cupu banget anjir.', '{voter} gak milih siapa-siapa, maunya main aman.'],
     changedVote: ['{voter} pindah ke {target}, mencurigakan banget anjir.', '{voter} ganti jadi {target}. Plin-plan amat lo, kampret.'],
     changedToNobody: ['{voter} batal vote, nyalinya ilang.'],
-    burnedVillage: ['Lo semua bakar {name} yang ternyata {role}. Bego banget, sumpah.', '{name} itu {role} dan tetep aja lo bakar, dasar bego.'],
+    burnedVillage: ['Selamat, lo semua baru aja bakar {name} yang ternyata {role}.', '{name} itu {role} dan tetep aja lo bakar, dasar bego.'],
     burnedWolf: ['Lo bakar {name} dan ternyata dia beneran Werewolf. Anjir, bisa juga lo pada.', '{name} ternyata Werewolf. Tumben otak lo pada jalan.'],
-    nobodyBurned: ['Gak ada yang dibakar. Capek-capek bacot gak ada hasilnya.', 'Hari ini gak ada yang mati soalnya lo semua terlalu bego buat sepakat.'],
+    nobodyBurned: ['Gak ada yang dibakar. Capek-capek bacot gak ada hasilnya.', 'Gak ada yang dibakar. Rapat RT aja lebih ada hasilnya.'],
     removed: ['{name} gua tendang gara-gara gak main. Dia {role}.', '{name} dua kali gak vote, ngilang ke mana tuh si kampret. Gua keluarin, dan dia {role}.'],
-    villageWins: ['Desa menang dan semua serigala mampus. Gua kira bakal lo kacauin, anjir.', 'Desa menang. Lama banget sih, anjir.'],
-    wolvesWin: ['Serigala menang. Dari awal lo dikibulin dan percaya aja, bego.', 'Serigala menang. Kok bisa gak ada yang sadar sama kampret-kampret ini?'],
-    abandoned: ['Semua cabut dan gak ada yang menang. Ngapain lo mulai kalo gitu, kampret?']
+    villageWins: ['Desa menang, serigalanya abis. Screenshot dulu, jarang-jarang lo pinter gini.', 'Desa menang. Lama banget sih, anjir.'],
+    wolvesWin: ['Serigala menang. Dari awal lo dikibulin dan percaya aja, bego.', 'Serigala menang. Temen sendiri malah lo bakarin, pinter banget.', 'Serigala menang. Kok bisa gak ada yang sadar sama kampret-kampret ini?'],
+    abandoned: ['Pada cabut semua, gak ada yang menang. Yang ngajak main tadi siapa sih, kampret?']
   },
-  eaten: ['Lo dimakan serigala. Duduk aja, liatin yang lain ngacauin semuanya.', 'Semalem lo dimakan. Rasain lo, kampret.'],
+  eaten: ['Lo dimakan serigala. Udah, jadi penonton aja.', 'Semalem lo dimakan. Rasain lo, kampret.'],
   dms: {
     pack: 'Temen serigala lo {names}.',
     wolfPicked: '{name} mau makan {target}.',
@@ -135,10 +135,10 @@ export const rude: Texts = {
     }
   },
   settings: {
-    current: 'Di grup ini gua kasar dan ngomong Indonesia. Kalo gak suka, admin bisa ganti pas lagi gak ada game, kampret.',
+    current: 'Gua emang gini ngomongnya, jadi jangan ngadu ke emak lo. Admin bisa ganti di sini, asal lagi gak ada yang main.',
     rude: 'Kasar',
     polite: 'Sopan',
-    adminOnly: 'Cuma admin yang bisa ganti, dan lo bukan admin, bego.',
+    adminOnly: 'Emang lo siapa? Yang bisa ganti cuma admin.',
     locked: 'Kelarin dulu game-nya, sempak, baru bisa diganti.'
   }
 }

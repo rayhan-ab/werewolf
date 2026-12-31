@@ -134,10 +134,10 @@ export const rude: Texts = {
     }
   },
   settings: {
-    current: 'Ning grup iki aku ngomong Jowo sakkarepku. Nek ra seneng, kon admin ngganti pas ra ono sing main, cah.',
+    current: 'Aku wis kadung ngene. Nek admin-e arep ngganti yo monggo, ning enteni sing main rampung sik.',
     rude: 'Kasar',
     polite: 'Alus',
-    adminOnly: 'Dudu admin kok ngatur, cah.',
+    adminOnly: 'Dudu admin kok ngatur.',
     locked: 'Isih main kok arep diganti. Rampungke sik.'
   }
 }
