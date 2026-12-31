@@ -19,7 +19,7 @@ const SWEARING = {
 /** Fine when funny rude, never when polite. */
 const MILD = {
   en: /\b(damn|idiots?|cowards?|bloody|muppets?|numpties|plonkers?|pillocks?|sod|gits?|bugger\w*|toss)\b/i,
-  id: /\b(anjir|bego|kampret\w*|bacot|mampus|cupu|sialan|sempak)\b/i,
+  id: /\b(anjir|bego|ampas|beban|payah|kampret\w*|bacot|mampus|cupu|sialan|sempak)\b/i,
   jv: /\b(bajigur|pekok|jangkrik|kampret|cangkem\w*|modar)\b/i
 }
 
