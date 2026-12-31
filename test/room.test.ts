@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { polite } from '../src/text/en/polite'
 import { rude } from '../src/text/en/rude'
+import { polite as sopan } from '../src/text/id/polite'
+import { rude as kasar } from '../src/text/id/rude'
 import { FakeChat, GROUP } from './fakeTelegram'
 
 const { eaten, errors: errorLines, lines, lobby: lobbyLines, prompts } = rude
@@ -322,14 +324,14 @@ describe('tone', () => {
   it('lets an admin change it, and nobody else', async () => {
     chat.admins.add('1')
     await chat.say('2', '/settings')
-    expect(chat.group.at(-1)).toMatchObject({ text: rude.settings.current, buttons: [{ text: '✅ Rude' }, { text: 'Polite' }] })
+    expect(chat.group.at(-1)).toMatchObject({ text: rude.settings.current, buttons: [{ text: '✅ English' }, { text: 'Bahasa Indonesia' }, { text: '✅ Rude' }, { text: 'Polite' }] })
 
     await chat.pressInGroup('2', 'Polite')
     expect(chat.toasts.at(-1)).toBe(rude.settings.adminOnly)
     expect(chat.group.at(-1)!.text).toBe(rude.settings.current)
 
     await chat.pressInGroup('1', 'Polite')
-    expect(chat.group.at(-1)).toMatchObject({ text: polite.settings.current, buttons: [{ text: 'Rude' }, { text: '✅ Polite' }] })
+    expect(chat.group.at(-1)).toMatchObject({ text: polite.settings.current, buttons: [{ text: '✅ English' }, { text: 'Bahasa Indonesia' }, { text: 'Rude' }, { text: '✅ Polite' }] })
   })
 
   it('cannot change during a game, not even in the lobby', async () => {
@@ -337,7 +339,7 @@ describe('tone', () => {
     await chat.say('1', '/settings')
     const settings = chat.messages.length - 1
     await chat.say('1', '/newgame')
-    const [, button] = chat.messages[settings]!.buttons
+    const button = chat.messages[settings]!.buttons.at(-1)
     await chat.press('1', 'data' in button! ? button.data : '', settings, GROUP)
     expect(chat.toasts.at(-1)).toBe(rude.settings.locked)
     await chat.say('1', '/settings')
@@ -367,5 +369,25 @@ describe('tone', () => {
     await playToTheEnd()
     for (const { text } of chat.messages.slice(before)) expect(text).not.toMatch(SWEARING)
     expect(polite.lines.villageWins.concat(polite.lines.wolvesWin).some(line => chat.group.at(-1)!.text.startsWith(line))).toBe(true)
+  })
+
+  it('changes language and tone separately, and speaks only Indonesian for a whole game', async () => {
+    chat.admins.add('1')
+    await chat.say('1', '/settings')
+    await chat.pressInGroup('1', 'Bahasa Indonesia')
+    expect(chat.group.at(-1)!.text).toBe(kasar.settings.current)
+    await chat.pressInGroup('1', 'Sopan')
+    expect(chat.group.at(-1)!.text).toBe(sopan.settings.current)
+
+    const before = chat.messages.length
+    await startFour()
+    await playToTheEnd()
+    for (const { text } of chat.messages.slice(before)) expect(text).not.toMatch(/\b(the|you|your|and|votes?|seconds|minutes?|nobody|who)\b/i)
+  })
+
+  it('keeps the tone of a group that chose it before languages existed', async () => {
+    chat.saveRaw({ matchId: 3, tone: 'polite' })
+    await chat.say('1', '/rules')
+    expect(chat.group.at(-1)!.text).toBe(polite.rules)
   })
 })

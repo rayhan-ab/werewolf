@@ -3,9 +3,9 @@ import { applyAction, createGame, expirePhase, targetsFor } from '../engine/game
 import type { GameEvent, GameState, Rng, Step } from '../engine/types'
 import { fill, narrate, rollCall, timeText, warningText } from '../text/narrate'
 import { tag } from '../text/tag'
-import { type Texts, textsFor, type Tone, TONES } from '../text/texts'
+import { DEFAULT_VOICE, languageNames, LANGUAGES, type Texts, textsFor, TONES, type Voice } from '../text/texts'
 import { guide } from './guide'
-import { joinLink, pickData, type RoomRequest, toneData } from './route'
+import { joinLink, pickData, type RoomRequest, voiceData } from './route'
 import type { Button, Telegram, User } from './types'
 
 /** Telegram allows about 20 messages a minute in a group, so votes that arrive close together share a message. */
@@ -29,7 +29,7 @@ interface Board {
 export interface RoomData {
   /** Goes up with every match, so buttons from an old match cannot act in a new one. */
   matchId: number
-  tone: Tone
+  voice: Voice
   game: GameState | null
   board: Board | null
   /** Votes the group has not been told about yet, and when it was last told about one. */
@@ -63,7 +63,7 @@ export class Room {
   private queue: Promise<unknown> = Promise.resolve()
   private loaded = false
   private lastAnswer = { text: '', at: 0 }
-  private data: RoomData = { matchId: 0, tone: 'rude', game: null, board: null, votes: { lines: [], sentAt: 0 }, reminded: 0, reminderIds: [] }
+  private data: RoomData = { matchId: 0, voice: DEFAULT_VOICE, game: null, board: null, votes: { lines: [], sentAt: 0 }, reminded: 0, reminderIds: [] }
 
   constructor(private readonly options: RoomOptions) {}
 
@@ -71,7 +71,7 @@ export class Room {
     return this.inOrder(async () => {
       if (request.type === 'pick') await this.pick(request)
       else if (request.type === 'join') await this.join(request.user)
-      else if (request.type === 'tone') await this.changeTone(request)
+      else if (request.type === 'voice') await this.changeVoice(request)
       else if (request.type === 'guide') await this.turnGuidePage(request)
       else await this.command(request, chatTitle)
     })
@@ -92,13 +92,13 @@ export class Room {
   }
 
   private get texts(): Texts {
-    return textsFor({ language: 'en', tone: this.data.tone })
+    return textsFor(this.data.voice)
   }
 
   /** Runs one request at a time, so messages stay in order and two taps cannot overwrite each other. */
   private inOrder(task: () => Promise<void>): Promise<void> {
     const run = this.queue.then(async () => {
-      if (!this.loaded) this.data = { ...this.data, ...(await this.options.store.load()) }
+      if (!this.loaded) this.data = upgrade({ ...this.data, ...(await this.options.store.load()) })
       this.loaded = true
       await task()
       await this.persist()
@@ -193,7 +193,7 @@ export class Room {
       return
     }
 
-    this.data = { matchId: this.data.matchId + 1, tone: this.data.tone, game: createGame(host, now()), board: null, votes: { lines: [], sentAt: 0 }, reminded: 0, reminderIds: [] }
+    this.data = { matchId: this.data.matchId + 1, voice: this.data.voice, game: createGame(host, now()), board: null, votes: { lines: [], sentAt: 0 }, reminded: 0, reminderIds: [] }
     this.scheduleReminders()
     await this.persist()
     await this.openBoard(fill(this.texts.lobby.open, { min: MIN_PLAYERS, max: MAX_PLAYERS }))
@@ -205,19 +205,20 @@ export class Room {
 
   private async showSettings() {
     if (this.playing) return this.sayOnce(this.texts.settings.locked)
-    await this.sayOnce(this.texts.settings.current, this.toneButtons())
+    await this.sayOnce(this.texts.settings.current, this.voiceButtons())
   }
 
-  private async changeTone({ user, tone, callbackId, messageId }: Extract<RoomRequest, { type: 'tone' }>) {
+  private async changeVoice({ user, change, callbackId, messageId }: Extract<RoomRequest, { type: 'voice' }>) {
     const { telegram, chatId } = this.options
     if (this.playing) return telegram.toast(callbackId, this.texts.settings.locked)
     if (!(await telegram.isAdmin(chatId, user.id))) return telegram.toast(callbackId, this.texts.settings.adminOnly)
 
     await telegram.toast(callbackId)
-    if (tone === this.data.tone) return
-    this.data.tone = tone
+    const before = this.data.voice
+    this.data.voice = { ...before, ...change }
+    if (this.data.voice.language === before.language && this.data.voice.tone === before.tone) return
     await this.persist()
-    await telegram.edit(chatId, messageId, this.texts.settings.current, this.toneButtons())
+    await telegram.edit(chatId, messageId, this.texts.settings.current, this.voiceButtons())
   }
 
   private async showGuide() {
@@ -231,8 +232,13 @@ export class Room {
     await Promise.all([telegram.toast(callbackId), telegram.edit(chatId, messageId, text, buttons)])
   }
 
-  private toneButtons(): Button[] {
-    return TONES.map(tone => ({ text: tone === this.data.tone ? `✅ ${this.texts.settings[tone]}` : this.texts.settings[tone], data: toneData(tone) }))
+  private voiceButtons(): Button[] {
+    const { language, tone } = this.data.voice
+    const button = (text: string, chosen: boolean, change: Partial<Voice>) => ({ text: chosen ? `✅ ${text}` : text, data: voiceData(change) })
+    return [
+      ...LANGUAGES.map(name => button(languageNames[name], name === language, { language: name })),
+      ...TONES.map(name => button(this.texts.settings[name], name === tone, { tone: name }))
+    ]
   }
 
   private async join(user: User) {
@@ -424,6 +430,12 @@ export class Room {
   private async sayInGroup(text: string): Promise<number | null> {
     return this.options.telegram.send(this.options.chatId, text)
   }
+}
+
+/** Groups that chose a tone before languages existed have it saved on its own. */
+const upgrade = (data: RoomData & { tone?: Voice['tone'] }): RoomData => {
+  const { tone, ...rest } = data
+  return tone ? { ...rest, voice: { ...rest.voice, tone } } : rest
 }
 
 const nameOf = (state: GameState, id: string) => state.players.find(p => p.id === id)?.name ?? 'Someone'

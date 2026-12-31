@@ -1,5 +1,5 @@
 import type { Role } from '../engine/types'
-import { type Tone, TONES } from '../text/texts'
+import { LANGUAGES, TONES, type Voice } from '../text/texts'
 import { ROLES } from './guide'
 import type { Update, User } from './types'
 
@@ -9,7 +9,7 @@ export type RoomRequest =
   | { type: 'command'; command: GroupCommand; argument: string; user: User }
   | { type: 'join'; user: User }
   | { type: 'guide'; topic: Role | null; callbackId: string; messageId: number }
-  | { type: 'tone'; user: User; tone: Tone; callbackId: string; messageId: number }
+  | { type: 'voice'; user: User; change: Partial<Voice>; callbackId: string; messageId: number }
   | { type: 'pick'; user: User; matchId: number; phaseId: number; targetId: string | null; callbackId: string; messageId: number }
 
 export type Route =
@@ -27,7 +27,7 @@ export const joinLink = (botUsername: string, chatId: string) => `https://t.me/$
 export const pickData = (chatId: string, matchId: number, phaseId: number, targetId: string | null) =>
   `p:${chatId}:${matchId}:${phaseId}:${targetId ?? ''}`
 
-export const toneData = (tone: Tone) => `t:${tone}`
+export const voiceData = ({ language, tone }: Partial<Voice>) => `v:${language ?? tone}`
 
 /** Decides which group's room an update belongs to, if any. */
 export function route(update: Update, botUsername: string): Route {
@@ -67,9 +67,12 @@ function routeTap(tap: NonNullable<Update['callback_query']>): Route {
     return tap.message.chat.type === 'private' ? { to: 'guide', chatId, topic, tap: at } : { to: 'room', chatId, request: { type: 'guide', topic, ...at } }
   }
 
-  const tone = TONES.find(name => tap.data === toneData(name))
-  if (tone) {
-    const request: RoomRequest = { type: 'tone', user: toUser(tap.from), tone, callbackId: tap.id, messageId: tap.message.message_id }
+  const choice = /^v:(\w+)$/.exec(tap.data ?? '')?.[1]
+  const language = LANGUAGES.find(name => name === choice)
+  const tone = TONES.find(name => name === choice)
+  if (language || tone) {
+    const change = language ? { language } : { tone }
+    const request: RoomRequest = { type: 'voice', user: toUser(tap.from), change, callbackId: tap.id, messageId: tap.message.message_id }
     return { to: 'room', chatId: String(tap.message.chat.id), request }
   }
 

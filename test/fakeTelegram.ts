@@ -37,6 +37,12 @@ export class FakeChat {
     this.room = this.open()
   }
 
+  /** Puts data from an older version in storage, then starts from it. */
+  saveRaw(data: object) {
+    this.saved = JSON.stringify(data)
+    this.restart()
+  }
+
   say(userId: string, text: string) {
     return this.deliver({ message: { chat: { id: Number(GROUP), type: 'supergroup', title: 'Test' }, from: from(userId), text } })
   }
