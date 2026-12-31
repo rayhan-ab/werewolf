@@ -14,7 +14,7 @@ export function narrate(event: GameEvent, state: GameState, rng: Rng): Message[]
 
   switch (event.type) {
     case 'started':
-      return group('started')
+      return group('started', { count: state.players.length })
     case 'role': {
       const pack = event.packIds.length ? ` Your pack: ${event.packIds.map(nameOf).join(', ')}.` : ''
       return [dm(event.playerId, roleIntro[event.role] + pack)]

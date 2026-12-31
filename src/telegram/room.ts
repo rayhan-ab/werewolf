@@ -233,9 +233,10 @@ export class Room {
 
     const closed = events.find(e => e.type === 'closed')
     if (closed) {
-      await this.closeBoard(lobbyLines.closed[closed.reason])
+      // The edit only removes the Join button. Edits notify nobody, so the news is a message of its own.
+      await this.closeBoard()
       this.data.game = null
-      return
+      return void (await this.sayInGroup(fill(lobbyLines.closed[closed.reason], { count: state.players.length, min: MIN_PLAYERS })))
     }
     const voteId = this.data.board?.kind === 'vote' && state.phase !== 'vote' ? this.data.board.messageId : undefined
     if (events.some(e => e.type === 'started')) await this.closeBoard(lobbyLines.started)

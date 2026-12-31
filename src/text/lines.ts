@@ -18,7 +18,10 @@ export const roleIntro: Record<Role, string> = {
 }
 
 export const lines = {
-  started: ["Roles are out. Check your DMs, then start lying to your friends.", "Game on. Read your damn role in the DM before you ask what to do."],
+  started: [
+    'The match starts now with {count} players. Check your DMs for your role, then start lying to your friends.',
+    'The match starts now, and {count} of you are in it. Read your damn role in the DM before you ask what to do.'
+  ],
   night: ['Night {round}. Everyone shut up and sleep. If you have a job, go do it in the DM.', "Night {round}. Lights out, muppets. Somebody's about to have a rubbish evening."],
   killed: [
     '{name} got eaten. They were a {role}. Rest in pieces.',
@@ -72,9 +75,9 @@ export const lobbyLines = {
   hostChanged: '{name} is the host now. Our condolences.',
   started: 'Doors closed. The game is on.',
   closed: {
-    cancelled: 'Game cancelled. Cowards.',
-    'not-enough-players': "Not enough players. Get more friends, or any friends.",
-    empty: 'Everyone left. Room closed.'
+    cancelled: "The match doesn't start. The host cancelled it like a coward.",
+    'not-enough-players': "The match doesn't start. Time's up with only {count} in, and I need at least {min}. Find more friends and try /newgame again.",
+    empty: "The match doesn't start. Everyone left."
   }
 } as const
 

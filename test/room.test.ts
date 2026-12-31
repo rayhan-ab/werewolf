@@ -64,13 +64,13 @@ describe('lobby', () => {
   it('closes when the countdown ends without enough players, and can open again', async () => {
     await chat.say('1', '/newgame')
     await chat.skipPhase()
-    expect(chat.group[0]!.text).toContain(lobbyLines.closed['not-enough-players'])
+    expect(chat.group.at(-1)!.text).toMatch(/^The match doesn't start/)
     expect(chat.group[0]!.buttons).toEqual([])
     await chat.say('1', '/newgame')
     expect(chat.state()).toMatchObject({ matchId: 2, game: { phase: 'lobby' } })
   })
 
-  it('reminds at 1 minute, 30 and 15 seconds, then deletes that', async () => {
+  it('reminds at 1 minute, 30 and 15 seconds, then deletes that and says the match does not start', async () => {
     await chat.say('1', '/newgame')
     for (const [time, text] of [[60_000, '1 minute left'], [90_000, '30 seconds left'], [105_000, '15 seconds left']] as const) {
       await chat.nextWake()
@@ -78,7 +78,7 @@ describe('lobby', () => {
       expect(chat.group.at(-1)!.text).toContain(`${text} to join. 1 in, and I need at least 4.`)
     }
     await chat.nextWake()
-    expect(chat.group.map(m => m.text)).toEqual([expect.stringContaining('New game')])
+    expect(chat.group.map(m => m.text)).toEqual([expect.stringContaining('New game'), expect.stringMatching(/^The match doesn't start\. Time's up with only 1 in/)])
   })
 
   it('reminds again after more time, starting at 2 minutes', async () => {
@@ -89,12 +89,14 @@ describe('lobby', () => {
     expect(chat.group.at(-1)!.text).toContain('2 minutes left')
   })
 
-  it('deletes the reminders when the match starts', async () => {
+  it('deletes the reminders and says the match starts', async () => {
     await chat.say('1', '/newgame')
     await chat.nextWake()
     for (const id of ['2', '3', '4']) await chat.join(id)
     await chat.skipPhase()
-    expect(chat.group.map(m => m.text).join()).not.toContain('left to join')
+    const texts = chat.group.map(m => m.text)
+    expect(texts.join()).not.toContain('left to join')
+    expect(texts.some(text => /^The match starts now.* 4 /.test(text))).toBe(true)
   })
 
   it('tells people when a command does not apply', async () => {
