@@ -1,3 +1,4 @@
+import { toHtml } from '../text/tag'
 import type { Button, Telegram } from './types'
 
 const MAX_WAIT_SECONDS = 10
@@ -42,14 +43,15 @@ export function telegramApi(token: string, baseUrl = 'https://api.telegram.org')
     async send(chatId, text, buttons) {
       const body = {
         chat_id: chatId,
-        text,
+        text: toHtml(text),
+        parse_mode: 'HTML',
         reply_markup: keyboard(buttons)
       }
       const reply = await attempt('sendMessage', body, true)
       return reply.result?.message_id ?? null
     },
     async edit(chatId, messageId, text, buttons) {
-      await attempt('editMessageText', { chat_id: chatId, message_id: messageId, text, reply_markup: keyboard(buttons) }, false)
+      await attempt('editMessageText', { chat_id: chatId, message_id: messageId, text: toHtml(text), parse_mode: 'HTML', reply_markup: keyboard(buttons) }, false)
     },
     async remove(chatId, messageIds) {
       await attempt('deleteMessages', { chat_id: chatId, message_ids: messageIds }, false)

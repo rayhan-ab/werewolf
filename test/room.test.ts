@@ -37,7 +37,7 @@ describe('lobby', () => {
   it('opens a room with a Join link, and refuses a second one', async () => {
     await chat.say('1', '/newgame')
     expect(chat.group[0]!.buttons).toEqual([{ text: 'Join', url: `https://t.me/TestWolfBot?start=join_${GROUP}` }])
-    expect(chat.group[0]!.text).toContain('1. User1')
+    expect(chat.group[0]!.text).toContain('1. @User1')
     await chat.say('2', '/newgame')
     expect(chat.group.at(-1)!.text).toBe(lobbyLines.busy)
   })
@@ -58,7 +58,7 @@ describe('lobby', () => {
     expect(chat.edits).toBe(0)
     await chat.nextWake()
     expect(chat.edits).toBe(1)
-    expect(chat.group[0]!.text).toContain('6. User6')
+    expect(chat.group[0]!.text).toContain('6. @User6')
     expect(chat.state().game?.phase).toBe('lobby')
   })
 
@@ -110,6 +110,14 @@ describe('lobby', () => {
 })
 
 describe('match', () => {
+  it('tags real players wherever the group sees their name, except the dead in the living list', async () => {
+    await startFour()
+    await playToTheEnd()
+    const untagged = chat.group.flatMap(m => m.text.split('\n')).filter(line => /(?<!@)User\d/.test(line))
+    for (const line of untagged) expect(line).toMatch(/^💀 User\d \(/)
+    expect(chat.group.at(-1)!.tagged.sort()).toEqual(['1', '2', '3', '4'])
+  })
+
   it('keeps roles and night prompts out of the group', async () => {
     await startFour()
     const { players } = chat.state().game!
@@ -138,7 +146,7 @@ describe('match', () => {
     expect(discussion).not.toContain(victim.name)
   })
 
-  it('tells the group about each vote in a new message', async () => {
+  it('tells the group about each vote in a new message, and tags both players', async () => {
     await startFour()
     await chat.skipPhase()
     await chat.skipPhase()
@@ -146,12 +154,13 @@ describe('match', () => {
 
     await chat.tap('1', 'User2')
     const [vote] = chat.group.slice(before)
-    expect(vote!.text).toMatch(/User1 .*User2/)
+    expect(vote!.text).toMatch(/@User1 .*@User2/)
+    expect(vote!.tagged).toEqual(['1', '2'])
 
     await chat.tap('1', 'User2')
     chat.time += 5000
     await chat.tap('1', 'User3')
-    expect(chat.group.slice(before).map(m => m.text)).toEqual([vote!.text, expect.stringMatching(/User1 (flips|changes) to User3/)])
+    expect(chat.group.slice(before).map(m => m.text)).toEqual([vote!.text, expect.stringMatching(/@User1 (flips|changes) to @User3/)])
   })
 
   it('puts votes that arrive together in one message, all before the result', async () => {
@@ -161,8 +170,8 @@ describe('match', () => {
     const before = chat.group.length
     for (const id of ['1', '2', '3', '4']) await chat.tap(id, prompts.nobody)
     const [first, rest, result] = chat.group.slice(before).map(m => m.text)
-    expect(first).toContain('User1')
-    expect(rest!.split('\n')).toEqual([2, 3, 4].map(n => expect.stringContaining(`User${n} `)))
+    expect(first).toContain('@User1')
+    expect(rest!.split('\n')).toEqual([2, 3, 4].map(n => expect.stringContaining(`@User${n} `)))
     expect(lines.nobodyBurned.some(line => result!.startsWith(line))).toBe(true)
   })
 
@@ -172,7 +181,7 @@ describe('match', () => {
     const victim = chat.state().game!.players.find(p => !p.alive)!
     await chat.skipPhase()
     for (const { id, alive } of chat.state().game!.players) if (alive) await chat.tap(id, prompts.nobody)
-    expect(chat.group.at(-2)!.text).toMatch(new RegExp(`(🟢 User\\d\\n){3}💀 ${victim.name} \\((Villager|Seer)\\)$`))
+    expect(chat.group.at(-2)!.text).toMatch(new RegExp(`(🟢 @User\\d\\n){3}💀 ${victim.name} \\((Villager|Seer)\\)$`))
   })
 
   it('rejects a button from an earlier match', async () => {

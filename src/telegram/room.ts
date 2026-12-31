@@ -3,6 +3,7 @@ import { applyAction, createGame, expirePhase, targetsFor } from '../engine/game
 import type { GameEvent, GameState, Rng, Step } from '../engine/types'
 import { errorLines, lobbyLines, prompts } from '../text/lines'
 import { fill, narrate, rollCall, timeText, warningText } from '../text/narrate'
+import { tag } from '../text/tag'
 import { joinLink, pickData, type RoomRequest } from './route'
 import type { Button, Telegram, User } from './types'
 
@@ -172,7 +173,7 @@ export class Room {
 
     // The host plays too, so the bot must be able to DM them before the room opens.
     if ((await telegram.send(host.id, fill(lobbyLines.hosting, { group: chatTitle }))) === null) {
-      await telegram.send(chatId, fill(lobbyLines.openDm, { name: host.name }), [
+      await telegram.send(chatId, fill(lobbyLines.openDm, { name: tag(host) }), [
         { text: lobbyLines.openDmButton, url: `https://t.me/${botUsername}?start=hello` }
       ])
       return
@@ -263,7 +264,7 @@ export class Room {
         else if (!isFake(message.playerId)) dms.push(telegram.send(message.playerId, message.text))
       }
       if (event.type === 'extended') await this.sayUntilPhaseEnds(lobbyLines.extended)
-      if (event.type === 'host-changed') results.push(fill(lobbyLines.hostChanged, { name: nameOf(state, event.playerId) }))
+      if (event.type === 'host-changed') results.push(fill(lobbyLines.hostChanged, { name: tag(state.players.find(p => p.id === event.playerId)!) }))
     }
     // The final results already list everyone.
     if (events.some(e => e.type === 'burned' || e.type === 'nobody-burned') && state.phase !== 'ended') results.push(rollCall(state))
@@ -355,7 +356,7 @@ export class Room {
 
   private boardText({ header }: Board): string {
     const players = this.data.game?.players ?? []
-    return [header, players.map((p, i) => `${i + 1}. ${p.name}`).join('\n')].filter(Boolean).join('\n\n')
+    return [header, players.map((p, i) => `${i + 1}. ${tag(p)}`).join('\n')].filter(Boolean).join('\n\n')
   }
 
   private joinButton(): Button[] {

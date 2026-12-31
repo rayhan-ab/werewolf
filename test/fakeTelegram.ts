@@ -1,6 +1,7 @@
 import { Room, type RoomData, type RoomStore } from '../src/telegram/room'
 import { type RoomRequest, route } from '../src/telegram/route'
 import type { Button, Telegram } from '../src/telegram/types'
+import { toHtml, toPlain } from '../src/text/tag'
 
 export const GROUP = '-100123'
 export const BOT = 'TestWolfBot'
@@ -10,6 +11,8 @@ interface Sent {
   chatId: string
   text: string
   buttons: Button[]
+  /** Ids of the users this message notifies. */
+  tagged: string[]
   removed?: boolean
 }
 
@@ -90,11 +93,11 @@ export class FakeChat {
       send: async (chatId, text, buttons = []) => {
         if (this.blocked.has(chatId)) return null
         for (const b of buttons) if ('data' in b && Buffer.byteLength(b.data) > 64) throw new Error('Button data is too long')
-        return this.messages.push({ chatId, text, buttons }) - 1
+        return this.messages.push(read(chatId, text, buttons)) - 1
       },
       edit: async (chatId, messageId, text, buttons = []) => {
         if (this.messages[messageId]?.chatId !== chatId) throw new Error('Edited a message from another chat')
-        this.messages[messageId] = { chatId, text, buttons }
+        this.messages[messageId] = read(chatId, text, buttons)
         this.edits++
       },
       remove: async (chatId, messageIds) => {
@@ -113,5 +116,12 @@ export class FakeChat {
     return new Room({ chatId: GROUP, botUsername: BOT, ownerId: OWNER, telegram, store, now: () => this.time, rng: Math.random })
   }
 }
+
+const read = (chatId: string, text: string, buttons: Button[]): Sent => ({
+  chatId,
+  text: toPlain(text),
+  buttons,
+  tagged: [...toHtml(text).matchAll(/tg:\/\/user\?id=(\d+)/g)].map(match => match[1]!)
+})
 
 const from = (id: string) => ({ id: Number(id), first_name: `User${id}` })

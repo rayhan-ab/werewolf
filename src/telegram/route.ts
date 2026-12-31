@@ -78,4 +78,4 @@ function routeTap(tap: NonNullable<Update['callback_query']>): Route {
   }
 }
 
-const toUser = (from: { id: number; first_name: string }): User => ({ id: String(from.id), name: from.first_name.trim().slice(0, 32) || 'Nameless' })
+const toUser = (from: { id: number; first_name: string }): User => ({ id: String(from.id), name: from.first_name.replace(/\p{Cc}/gu, '').trim().slice(0, 32) || 'Nameless' })
