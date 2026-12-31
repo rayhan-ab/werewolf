@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { eaten, errorLines, lines, lobbyLines, prompts } from '../src/text/lines'
+import { rude } from '../src/text/en/rude'
 import { FakeChat, GROUP } from './fakeTelegram'
+
+const { eaten, errors: errorLines, lines, lobby: lobbyLines, prompts } = rude
 
 let chat: FakeChat
 beforeEach(() => {

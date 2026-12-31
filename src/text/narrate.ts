@@ -1,12 +1,14 @@
 import { DISCUSSION_MS, VOTE_MS } from '../engine/config'
 import type { GameEvent, GameState, Rng } from '../engine/types'
-import { eaten, lines, roleIntro, roleNames } from './lines'
+import { roleNames } from './lines'
 import { tag } from './tag'
+import type { Texts } from './texts'
 
 export type Message = { to: 'group'; text: string } | { to: 'player'; playerId: string; text: string }
 
 /** Turns one game event into the messages to send. Lobby events are drawn by the lobby screen instead. */
-export function narrate(event: GameEvent, state: GameState, rng: Rng): Message[] {
+export function narrate(event: GameEvent, state: GameState, texts: Texts, rng: Rng): Message[] {
+  const { dms, eaten, lines, roleIntro } = texts
   const tagOf = (id: string) => tag(state.players.find(p => p.id === id) ?? { id: '', name: 'Someone' })
   const nameOf = (id: string) => state.players.find(p => p.id === id)?.name ?? 'Someone'
   const group = (key: keyof typeof lines, values: Record<string, string | number> = {}): Message[] => {
@@ -18,17 +20,17 @@ export function narrate(event: GameEvent, state: GameState, rng: Rng): Message[]
     case 'started':
       return group('started', { count: state.players.length })
     case 'role': {
-      const pack = event.packIds.length ? ` The rest of your pack is ${listNames(event.packIds.map(nameOf))}.` : ''
+      const pack = event.packIds.length ? ` ${fill(dms.pack, { names: listNames(event.packIds.map(nameOf)) })}` : ''
       return [dm(event.playerId, roleIntro[event.role] + pack)]
     }
     case 'night':
       return group('night', { round: event.round })
     case 'wolf-picked':
-      return event.notifyIds.map(id => dm(id, `${nameOf(event.playerId)} wants to eat ${nameOf(event.targetId)}.`))
+      return event.notifyIds.map(id => dm(id, fill(dms.wolfPicked, { name: nameOf(event.playerId), target: nameOf(event.targetId) })))
     case 'wolves-split':
-      return event.notifyIds.map(id => dm(id, `You idiots couldn't agree, so I picked ${nameOf(event.targetId)} for you.`))
+      return event.notifyIds.map(id => dm(id, fill(dms.wolvesSplit, { target: nameOf(event.targetId) })))
     case 'seer-result':
-      return [dm(event.playerId, `${nameOf(event.targetId)} is ${event.isWolf ? 'a bloody Werewolf' : 'not a Werewolf'}.`)]
+      return [dm(event.playerId, fill(event.isWolf ? dms.seerWolf : dms.seerSafe, { target: nameOf(event.targetId) }))]
     case 'killed':
       return [...group('killed', { name: tagOf(event.playerId), role: roleNames[event.role] }), dm(event.playerId, pick(eaten, rng))]
     case 'nobody-killed':
@@ -76,7 +78,7 @@ export function timeText(ms: number): string {
   return seconds === 60 ? '1 minute' : `${seconds / 60} minutes`
 }
 
-export const warningText = (seconds: number, rng: Rng) => fill(pick(lines.warning, rng), { seconds })
+export const warningText = (seconds: number, texts: Texts, rng: Rng) => fill(pick(texts.lines.warning, rng), { seconds })
 
 export function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key]))

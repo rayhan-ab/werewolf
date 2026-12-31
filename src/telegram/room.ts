@@ -1,7 +1,7 @@
 import { MAX_PLAYERS, MIN_PLAYERS, REMINDERS_MS } from '../engine/config'
 import { applyAction, createGame, expirePhase, targetsFor } from '../engine/game'
 import type { GameEvent, GameState, Rng, Step } from '../engine/types'
-import { errorLines, lobbyLines, prompts } from '../text/lines'
+import { rude } from '../text/en/rude'
 import { fill, narrate, rollCall, timeText, warningText } from '../text/narrate'
 import { tag } from '../text/tag'
 import { joinLink, pickData, type RoomRequest } from './route'
@@ -10,8 +10,8 @@ import type { Button, Telegram, User } from './types'
 /** Telegram allows about 20 messages a minute in a group, so votes that arrive close together share a message. */
 const VOTE_GAP_MS = 4000
 const BOARD_EDIT_MS = 4000
-/** The same complaint is not repeated within this time, so spamming a command cannot use up the message limit. */
-const COMPLAINT_GAP_MS = 10_000
+/** The same answer is not repeated within this time, so spamming a command cannot use up the message limit. */
+const SAME_ANSWER_MS = 10_000
 const FAKE_NAMES = ['Arkan', 'Bryan', 'Citra', 'Daffa', 'Fathir', 'Gavin', 'Keisha', 'Nayla', 'Raka', 'Salsa', 'Vania', 'Zahra']
 
 /** These get a group message of their own. */
@@ -60,7 +60,8 @@ export interface RoomOptions {
 export class Room {
   private queue: Promise<unknown> = Promise.resolve()
   private loaded = false
-  private lastComplaint = { text: '', at: 0 }
+  private readonly texts = rude
+  private lastAnswer = { text: '', at: 0 }
   private data: RoomData = { matchId: 0, game: null, board: null, votes: { lines: [], sentAt: 0 }, reminded: 0, reminderIds: [] }
 
   constructor(private readonly options: RoomOptions) {}
@@ -131,9 +132,9 @@ export class Room {
     if (left === undefined || !game) return
     await this.persist()
 
-    if (game.phase !== 'lobby') return this.sayUntilPhaseEnds(warningText(left / 1000, rng))
+    if (game.phase !== 'lobby') return this.sayUntilPhaseEnds(warningText(left / 1000, this.texts, rng))
     const count = game.players.length
-    const line = count < MIN_PLAYERS ? lobbyLines.reminder : lobbyLines.reminderReady
+    const line = count < MIN_PLAYERS ? this.texts.lobby.reminder : this.texts.lobby.reminderReady
     await this.sayUntilPhaseEnds(fill(line, { time: timeText(left), count, min: MIN_PLAYERS }))
   }
 
@@ -161,23 +162,23 @@ export class Room {
     const { rng, now, ownerId } = this.options
     if (command === 'newgame') return this.newGame(user, chatTitle)
     if (command === 'fill' && user.id !== ownerId) return
-    if (!this.data.game) return this.complain(lobbyLines.none)
+    if (!this.data.game) return this.sayOnce(this.texts.lobby.none)
     if (command === 'fill') return this.addFakePlayers(Number(argument) || MIN_PLAYERS - this.data.game.players.length)
 
     const type = command === 'startgame' ? 'start' : command
     const step = applyAction(this.data.game, { type, playerId: user.id }, now(), rng)
-    if (step.error) await this.complain(errorLines[step.error])
+    if (step.error) await this.sayOnce(this.texts.errors[step.error])
     else await this.advance(step)
   }
 
   private async newGame(host: User, chatTitle: string) {
     const { chatId, botUsername, telegram, now } = this.options
-    if (this.data.game && this.data.game.phase !== 'ended') return this.complain(lobbyLines.busy)
+    if (this.playing) return this.sayOnce(this.texts.lobby.busy)
 
     // The host plays too, so the bot must be able to DM them before the room opens.
-    if ((await telegram.send(host.id, fill(lobbyLines.hosting, { group: chatTitle }))) === null) {
-      await telegram.send(chatId, fill(lobbyLines.openDm, { name: tag(host) }), [
-        { text: lobbyLines.openDmButton, url: `https://t.me/${botUsername}?start=hello` }
+    if ((await telegram.send(host.id, fill(this.texts.lobby.hosting, { group: chatTitle }))) === null) {
+      await telegram.send(chatId, fill(this.texts.lobby.openDm, { name: tag(host) }), [
+        { text: this.texts.lobby.openDmButton, url: `https://t.me/${botUsername}?start=hello` }
       ])
       return
     }
@@ -185,32 +186,36 @@ export class Room {
     this.data = { matchId: this.data.matchId + 1, game: createGame(host, now()), board: null, votes: { lines: [], sentAt: 0 }, reminded: 0, reminderIds: [] }
     this.scheduleReminders()
     await this.persist()
-    await this.openBoard(fill(lobbyLines.open, { min: MIN_PLAYERS, max: MAX_PLAYERS }))
+    await this.openBoard(fill(this.texts.lobby.open, { min: MIN_PLAYERS, max: MAX_PLAYERS }))
+  }
+
+  private get playing(): boolean {
+    return this.data.game !== null && this.data.game.phase !== 'ended'
   }
 
   private async join(user: User) {
     const { telegram, now, rng } = this.options
     const { game } = this.data
-    if (!game) return void (await telegram.send(user.id, lobbyLines.none))
+    if (!game) return void (await telegram.send(user.id, this.texts.lobby.none))
 
     const step = applyAction(game, { type: 'join', playerId: user.id, name: uniqueName(user.name, game) }, now(), rng)
-    if (step.error) return void (await telegram.send(user.id, errorLines[step.error]))
-    await telegram.send(user.id, lobbyLines.joined)
+    if (step.error) return void (await telegram.send(user.id, this.texts.errors[step.error]))
+    await telegram.send(user.id, this.texts.lobby.joined)
     await this.advance(step)
   }
 
   private async pick(request: Extract<RoomRequest, { type: 'pick' }>) {
     const { telegram, now, rng } = this.options
     const { game, matchId } = this.data
-    if (!game || request.matchId !== matchId) return telegram.toast(request.callbackId, errorLines.stale)
+    if (!game || request.matchId !== matchId) return telegram.toast(request.callbackId, this.texts.errors.stale)
 
     const { phaseId, targetId } = request
     const step = applyAction(game, { type: 'pick', playerId: request.user.id, phaseId, targetId }, now(), rng)
-    if (step.error) return telegram.toast(request.callbackId, errorLines[step.error])
+    if (step.error) return telegram.toast(request.callbackId, this.texts.errors[step.error])
 
     await this.keep(step.state)
     await telegram.toast(request.callbackId)
-    const chosen = targetId === null ? prompts.nobody : nameOf(game, targetId)
+    const chosen = targetId === null ? this.texts.prompts.nobody : nameOf(game, targetId)
     const { text, buttons } = this.prompt(game, request.user.id)
     await telegram.edit(request.user.id, request.messageId, `${text}\n\n✅ ${chosen}`, step.state.phaseId === phaseId ? buttons : undefined)
     await this.advance(step)
@@ -241,9 +246,9 @@ export class Room {
       // The edit only removes the Join button. Edits notify nobody, so the news is a message of its own.
       await this.closeBoard()
       this.data.game = null
-      return void (await this.sayInGroup(fill(lobbyLines.closed[closed.reason], { count: state.players.length, min: MIN_PLAYERS })))
+      return void (await this.sayInGroup(fill(this.texts.lobby.closed[closed.reason], { count: state.players.length, min: MIN_PLAYERS })))
     }
-    if (events.some(e => e.type === 'started')) await this.closeBoard(lobbyLines.started)
+    if (events.some(e => e.type === 'started')) await this.closeBoard(this.texts.lobby.started)
     else await this.refreshBoard()
 
     await this.announce(step)
@@ -261,13 +266,13 @@ export class Room {
     const next: string[] = []
     const dms: Promise<unknown>[] = []
     for (const event of events) {
-      for (const message of narrate(event, state, rng)) {
+      for (const message of narrate(event, state, this.texts, rng)) {
         if (event.type === 'voted') this.data.votes.lines.push(message.text)
         else if (message.to === 'group') (OPENS_PHASE.has(event.type) ? next : results).push(message.text)
         else if (!isFake(message.playerId)) dms.push(telegram.send(message.playerId, message.text))
       }
-      if (event.type === 'extended') await this.sayUntilPhaseEnds(lobbyLines.extended)
-      if (event.type === 'host-changed') results.push(fill(lobbyLines.hostChanged, { name: tag(state.players.find(p => p.id === event.playerId)!) }))
+      if (event.type === 'extended') await this.sayUntilPhaseEnds(this.texts.lobby.extended)
+      if (event.type === 'host-changed') results.push(fill(this.texts.lobby.hostChanged, { name: tag(state.players.find(p => p.id === event.playerId)!) }))
     }
     // The final results already list everyone.
     if (events.some(e => e.type === 'burned' || e.type === 'nobody-burned') && state.phase !== 'ended') results.push(rollCall(state))
@@ -303,17 +308,17 @@ export class Room {
     const { matchId } = this.data
     const button = (text: string, targetId: string | null) => ({ text, data: pickData(chatId, matchId, state.phaseId, targetId) })
     const buttons = targetsFor(state, playerId).map(p => button(p.name, p.id))
-    if (state.phase === 'vote') return { text: prompts.vote, buttons: [...buttons, button(prompts.nobody, null)] }
+    if (state.phase === 'vote') return { text: this.texts.prompts.vote, buttons: [...buttons, button(this.texts.prompts.nobody, null)] }
 
     const role = state.players.find(p => p.id === playerId)?.role
     if (!role || role === 'villager') return { text: '', buttons }
-    return { text: [prompts[role], this.promptNote(state, playerId)].filter(Boolean).join('\n\n'), buttons }
+    return { text: [this.texts.prompts[role], this.promptNote(state, playerId)].filter(Boolean).join('\n\n'), buttons }
   }
 
   /** Says why someone is missing from the buttons, so it does not look like they died. */
   private promptNote({ players, lastProtected }: GameState, playerId: string): string | undefined {
     const guarded = players.find(p => p.alive && p.id === lastProtected[playerId])
-    return guarded && fill(prompts.protectedLastNight, { name: guarded.name })
+    return guarded && fill(this.texts.prompts.protectedLastNight, { name: guarded.name })
   }
 
   private async moveFakePlayers() {
@@ -364,14 +369,14 @@ export class Room {
 
   private joinButton(): Button[] {
     const { botUsername, chatId } = this.options
-    return [{ text: lobbyLines.join, url: joinLink(botUsername, chatId) }]
+    return [{ text: this.texts.lobby.join, url: joinLink(botUsername, chatId) }]
   }
 
-  private async complain(text: string) {
+  private async sayOnce(text: string) {
     const now = this.options.now()
-    if (text === this.lastComplaint.text && now < this.lastComplaint.at + COMPLAINT_GAP_MS) return
-    this.lastComplaint = { text, at: now }
-    await this.sayInGroup(text)
+    if (text === this.lastAnswer.text && now < this.lastAnswer.at + SAME_ANSWER_MS) return
+    this.lastAnswer = { text, at: now }
+    await this.options.telegram.send(this.options.chatId, text)
   }
 
   private async sayInGroup(text: string): Promise<number | null> {
