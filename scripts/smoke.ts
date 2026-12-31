@@ -77,7 +77,7 @@ try {
   await until('the Seer page', () => calls.find(c => c.method === 'editMessageText' && c.text?.startsWith('Seer')))
 
   await say(1, '/newgame')
-  await until('the Join message', () => calls.find(c => c.method === 'sendMessage' && c.text?.startsWith('New game')))
+  await until('the Join message', () => calls.find(c => c.method === 'sendMessage' && c.text?.startsWith('A new game is open')))
   await post({ message: { chat: { id: 2, type: 'private' }, from: from(2), text: `/start join_${GROUP}` } })
   await until('the alarm to update the join list', () => calls.find(c => c.method === 'editMessageText' && c.text?.includes('2. <a href="tg://user?id=2">@User2</a>')))
 

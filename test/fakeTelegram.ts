@@ -28,7 +28,9 @@ export class FakeChat {
   room: Room
   private saved: string | undefined
 
-  constructor() {
+  /** Rude by default, because that is what most tests compare with. */
+  constructor(saved: object | null = { voice: { language: 'en', tone: 'rude' } }) {
+    if (saved) this.saved = JSON.stringify(saved)
     this.room = this.open()
   }
 

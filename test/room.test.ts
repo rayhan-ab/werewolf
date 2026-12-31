@@ -385,9 +385,15 @@ describe('tone', () => {
     for (const { text } of chat.messages.slice(before)) expect(text).not.toMatch(/\b(the|you|your|and|votes?|seconds|minutes?|nobody|who)\b/i)
   })
 
+  it('is polite and English in a new group', async () => {
+    chat = new FakeChat(null)
+    await chat.say('1', '/newgame')
+    expect(chat.group[0]!.text).toMatch(/^A new game is open/)
+  })
+
   it('keeps the tone of a group that chose it before languages existed', async () => {
-    chat.saveRaw({ matchId: 3, tone: 'polite' })
+    chat.saveRaw({ matchId: 3, tone: 'rude' })
     await chat.say('1', '/rules')
-    expect(chat.group.at(-1)!.text).toBe(polite.rules)
+    expect(chat.group.at(-1)!.text).toBe(rude.rules)
   })
 })

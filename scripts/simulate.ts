@@ -2,7 +2,7 @@ import { playFakeMatch, seededRng } from '../src/engine/fakePlayers'
 import { narrate } from '../src/text/narrate'
 import { LANGUAGES, textsFor } from '../src/text/texts'
 
-// Usage: npm run simulate -- [players] [seed] [rude or polite] [en, id or jv]
+// Usage: npm run simulate -- [players] [seed] [polite or rude] [en, id or jv]
 const NAMES = ['Arkan', 'Bryan', 'Citra', 'Daffa', 'Fathir', 'Gavin', 'Keisha', 'Nayla', 'Raka', 'Salsa', 'Vania', 'Zahra']
 const count = Number(process.argv[2] ?? 7)
 const seed = Number(process.argv[3] ?? Date.now() % 100000)
@@ -11,7 +11,7 @@ if (!Number.isInteger(count) || count < 4 || count > NAMES.length) {
   process.exit(1)
 }
 
-const tone = process.argv[4] === 'polite' ? 'polite' : 'rude'
+const tone = process.argv[4] === 'rude' ? 'rude' : 'polite'
 const language = LANGUAGES.find(name => name === process.argv[5]) ?? 'en'
 const rng = seededRng(seed)
 console.log(`${count} players, seed ${seed}\n`)

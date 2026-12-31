@@ -89,6 +89,6 @@ const packs: Record<Language, Record<Tone, Texts>> = {
 }
 
 /** Used in new groups, and always in the bot's own DM, where no group's settings apply. */
-export const DEFAULT_VOICE: Voice = { language: 'en', tone: 'rude' }
+export const DEFAULT_VOICE: Voice = { language: 'en', tone: 'polite' }
 
 export const textsFor = ({ language, tone }: Voice): Texts => packs[language][tone]
