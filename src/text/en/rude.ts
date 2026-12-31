@@ -33,7 +33,7 @@ export const rude: Texts = {
     ],
     warning: ['{seconds} seconds left. If you know something, bloody say it.', "{seconds} seconds left and you still haven't got a clue, have you?"],
     vote: ['Time to burn someone. You have {seconds} seconds to vote in the DM.', 'Shut it and go and vote in the DM. You have {seconds} seconds.'],
-    voted: ['{voter} votes for {target}.', "{voter} reckons it's {target}, innit.", '{voter} votes for {target} who should probably say something.'],
+    voted: ['{voter} votes for {target}.', "{voter} votes for {target} cause it's obvious, innit.", '{voter} votes for {target} who should probably say something.'],
     votedNobody: ['{voter} votes for nobody, the big coward.', '{voter} votes for nobody because picking someone is apparently too much bloody effort.'],
     changedVote: ['{voter} flips to {target}, which is dodgy as hell.', '{voter} changes to {target}. Make your mind up, bruv.'],
     burnedVillage: ['You burnt {name} who was a {role}. Nice one, numpties.', '{name} was a {role} and you numpties burnt them anyway.'],
