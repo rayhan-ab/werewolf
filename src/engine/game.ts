@@ -1,4 +1,5 @@
 import {
+  DAWN_MS,
   DISCUSSION_MS,
   EXTEND_MS,
   LOBBY_MAX_MS,
@@ -33,7 +34,7 @@ export function createGame(host: { id: string; name: string }, now: number): Gam
 export function applyAction(current: GameState, action: Action, now: number, rng: Rng): Step {
   const state = structuredClone(current)
   const events: GameEvent[] = []
-  const error = action.type === 'pick' ? pick(state, events, action, now, rng) : lobbyAction(state, events, action, now, rng)
+  const error = action.type === 'pick' ? pick(state, events, action, now) : lobbyAction(state, events, action, now, rng)
   return error ? { state: current, events: [], error } : { state, events }
 }
 
@@ -129,8 +130,7 @@ function pick(
   state: GameState,
   events: GameEvent[],
   action: Extract<Action, { type: 'pick' }>,
-  now: number,
-  rng: Rng
+  now: number
 ): ErrorCode | undefined {
   if (action.phaseId !== state.phaseId) return 'stale'
   if (state.phase !== 'night' && state.phase !== 'vote') return 'wrong-phase'
@@ -161,7 +161,10 @@ function pick(
     const notifyIds = state.players.filter(p => p.alive && p.role === 'werewolf' && p.id !== player.id).map(p => p.id)
     events.push({ type: 'wolf-picked', playerId: player.id, targetId, notifyIds })
   }
-  if (state.players.every(p => !p.alive || p.role === 'villager' || p.id in state.picks)) resolveNight(state, events, now, rng)
+  // Picks can still change until dawn, but changing one never makes the night longer.
+  if (state.players.every(p => !p.alive || p.role === 'villager' || p.id in state.picks)) {
+    state.deadline = Math.min(state.deadline ?? Infinity, now + DAWN_MS)
+  }
 }
 
 function enter(state: GameState, phase: Phase, deadline: number | null) {

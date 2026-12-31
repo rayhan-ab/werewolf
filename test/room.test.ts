@@ -22,6 +22,7 @@ async function everyoneTaps() {
     if (id.startsWith('fake_') || !alive || (game!.phase === 'night' && role === 'villager')) continue
     if (chat.state().game?.phaseId === phaseId) await chat.tap(id)
   }
+  if (chat.state().game?.phaseId === phaseId) await chat.skipPhase()
 }
 
 async function playToTheEnd() {

@@ -1,4 +1,5 @@
 import { expect } from 'vitest'
+import { DAWN_MS } from '../src/engine/config'
 import { applyAction, createGame, expirePhase } from '../src/engine/game'
 import type { Action, GameEvent, GameState, Role, Step } from '../src/engine/types'
 
@@ -30,6 +31,11 @@ export function picks(state: GameState, list: [number, number | null][]): Step {
   for (const [player, target] of list) {
     const action: Action = { type: 'pick', playerId: `p${player}`, phaseId, targetId: target === null ? null : `p${target}` }
     step = ok(applyAction(step.state, action, 0, first))
+    events.push(...step.events)
+  }
+  // Once everyone has picked, a night still waits a moment before the morning.
+  if (step.state.phase === 'night' && step.state.phaseId === phaseId && step.state.deadline === DAWN_MS) {
+    step = expire(step.state)
     events.push(...step.events)
   }
   return { state: step.state, events }

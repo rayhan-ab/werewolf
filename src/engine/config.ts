@@ -10,6 +10,8 @@ export const LOBBY_MS = 120 * SECOND
 export const EXTEND_MS = 30 * SECOND
 export const LOBBY_MAX_MS = 300 * SECOND
 export const NIGHT_MS = 45 * SECOND
+/** The pause between the last night pick and the morning, so nobody dies the moment night falls. */
+export const DAWN_MS = 5 * SECOND
 export const DISCUSSION_MS = 90 * SECOND
 export const VOTE_MS = 45 * SECOND
 /** Time left in a phase when the group gets a reminder. */

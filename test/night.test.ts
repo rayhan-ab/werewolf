@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyAction, expirePhase, targetsFor } from '../src/engine/game'
-import type { Action } from '../src/engine/types'
+import type { Action, GameState } from '../src/engine/types'
 import { expire, find, first, FIVE, night, ok, picks, SEVEN, types } from './helpers'
 
 describe('night', () => {
@@ -10,6 +10,20 @@ describe('night', () => {
     expect(types(step)).not.toContain('wolves-split')
     expect(find(step, 'seer-result')).toMatchObject({ targetId: 'p0', isWolf: true })
     expect(step.state.phase).toBe('discussion')
+  })
+
+  it('waits 5 seconds after the last pick, and a changed pick does not add time', () => {
+    const state = night(FIVE)
+    const pick = (from: GameState, playerId: string, targetId: string, now: number) =>
+      ok(applyAction(from, { type: 'pick', playerId, phaseId: state.phaseId, targetId }, now, first)).state
+
+    let after = pick(pick(state, 'p0', 'p3', 1000), 'p1', 'p0', 2000)
+    expect(after.deadline).toBe(state.deadline)
+    after = pick(after, 'p2', 'p4', 3000)
+    expect(after).toMatchObject({ phase: 'night', deadline: 8000 })
+    after = pick(after, 'p0', 'p4', 6000)
+    expect(after.deadline).toBe(8000)
+    expect(find(ok(expirePhase(after, state.phaseId, 8000, first)), 'nobody-killed')?.saved).toBe(true)
   })
 
   it('kills nobody when the doctor protects the target', () => {
