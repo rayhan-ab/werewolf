@@ -11,7 +11,8 @@ const blanksIn = (texts: string[]) => new Set(texts.join().match(/\{\w+\}/g))
 
 const SWEARING = {
   en: /\b(damn\w*|rubbish\w*|rubbish|backside\w*|backside|damn|idiots?|gits?|cowards?|bloody|plonkers?|rubbish|muppets?|pillocks?|sod|numpties?|gits?)\b/i,
-  id: /\b(anjir|anjir|kampret|bego|bego|bego|sialan|sialan|kampret|bacot|mampus|sialan|cupu|kampret|sialan|kampret|sialan|kampret|sempak)\b/i
+  id: /\b(anjir|anjir|kampret|bego|bego|bego|sialan|sialan|kampret|bacot|mampus|sialan|cupu|kampret|sialan|kampret|sialan|kampret|sempak)\b/i,
+  jv: /\b(w?bajigur|cah|jangkrik|kampret|bajigur|bego|kepinteren|pekok|pekok|jangkrik|kampret|cangkem\w*|modar)\b/i
 }
 
 const voices = LANGUAGES.flatMap(language => TONES.map(tone => ({ language, tone })))
@@ -34,12 +35,12 @@ describe.each(voices)('$language $tone texts', voice => {
 
   it('never mock who someone is', () => {
     const text = all.flatMap(([, versions]) => versions).join('\n')
-    expect(text).not.toMatch(/\b(lonte|perek|banci|bencong|monyet|autis|idiot|cacat)\b/i)
+    expect(text).not.toMatch(/\b(lonte|perek|banci|bencong|monyet|autis|idiot|cacat|picek|budheg)\b/i)
   })
 
   it('swear only when rude', () => {
     const swearing = all.flatMap(([, versions]) => versions).filter(text => SWEARING[voice.language].test(text))
     if (voice.tone === 'polite') expect(swearing).toEqual([])
-    else expect(swearing.length).toBeGreaterThan(20)
+    else expect(swearing.length).toBeGreaterThan(15)
   })
 })

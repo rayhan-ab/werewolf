@@ -3,8 +3,10 @@ import * as enPolite from './en/polite'
 import * as enRude from './en/rude'
 import * as idPolite from './id/polite'
 import * as idRude from './id/rude'
+import * as jvPolite from './jv/polite'
+import * as jvRude from './jv/rude'
 
-export const LANGUAGES = ['en', 'id'] as const
+export const LANGUAGES = ['en', 'id', 'jv'] as const
 export type Language = (typeof LANGUAGES)[number]
 
 export const TONES = ['rude', 'polite'] as const
@@ -78,11 +80,12 @@ export interface Texts {
 }
 
 /** Each in its own language, so people find theirs. */
-export const languageNames: Record<Language, string> = { en: 'English', id: 'Bahasa Indonesia' }
+export const languageNames: Record<Language, string> = { en: 'English', id: 'Bahasa Indonesia', jv: 'Basa Jawa' }
 
 const packs: Record<Language, Record<Tone, Texts>> = {
   en: { rude: enRude.rude, polite: enPolite.polite },
-  id: { rude: idRude.rude, polite: idPolite.polite }
+  id: { rude: idRude.rude, polite: idPolite.polite },
+  jv: { rude: jvRude.rude, polite: jvPolite.polite }
 }
 
 /** Used in new groups, and always in the bot's own DM, where no group's settings apply. */

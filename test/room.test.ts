@@ -324,14 +324,14 @@ describe('tone', () => {
   it('lets an admin change it, and nobody else', async () => {
     chat.admins.add('1')
     await chat.say('2', '/settings')
-    expect(chat.group.at(-1)).toMatchObject({ text: rude.settings.current, buttons: [{ text: '✅ English' }, { text: 'Bahasa Indonesia' }, { text: '✅ Rude' }, { text: 'Polite' }] })
+    expect(chat.group.at(-1)).toMatchObject({ text: rude.settings.current, buttons: [{ text: '✅ English' }, { text: 'Bahasa Indonesia' }, { text: 'Basa Jawa' }, { text: '✅ Rude' }, { text: 'Polite' }] })
 
     await chat.pressInGroup('2', 'Polite')
     expect(chat.toasts.at(-1)).toBe(rude.settings.adminOnly)
     expect(chat.group.at(-1)!.text).toBe(rude.settings.current)
 
     await chat.pressInGroup('1', 'Polite')
-    expect(chat.group.at(-1)).toMatchObject({ text: polite.settings.current, buttons: [{ text: '✅ English' }, { text: 'Bahasa Indonesia' }, { text: 'Rude' }, { text: '✅ Polite' }] })
+    expect(chat.group.at(-1)).toMatchObject({ text: polite.settings.current, buttons: [{ text: '✅ English' }, { text: 'Bahasa Indonesia' }, { text: 'Basa Jawa' }, { text: 'Rude' }, { text: '✅ Polite' }] })
   })
 
   it('cannot change during a game, not even in the lobby', async () => {
