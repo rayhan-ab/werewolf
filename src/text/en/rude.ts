@@ -5,7 +5,7 @@ export const rude: Texts = {
   roleIntro: {
     villager: "You're a Villager. You can do bugger all at night, but at least try to be useful when everyone's talking.",
     werewolf: "You're a Werewolf. Eat people, lie about it and try not to mess it up.",
-    seer: "You're the Seer. You get to check one person every night. Don't snuff it before you tell anyone, you muppet.",
+    seer: "You're the Seer. You find out one person's role every night. Don't snuff it before you tell anyone, you muppet.",
     doctor: "You're the Doctor. Protect one person every night, and no, you can't pick the same one twice in a row, you lazy sod."
   },
   lines: {
@@ -50,7 +50,7 @@ export const rude: Texts = {
     wolfPicked: '{name} wants to eat {target}.',
     wolvesSplit: "You pillocks couldn't agree, so I picked {target} for you.",
     seerWolf: '{target} is a bloody Werewolf.',
-    seerSafe: '{target} is not a Werewolf.'
+    seerOther: '{target} is just a {role}.'
   },
   prompts: {
     werewolf: 'Who do you want to eat?',
@@ -97,7 +97,7 @@ export const rude: Texts = {
   rules: [
     'Wolves eat someone every night. The village burns someone every day.',
     '',
-    'The Seer checks if one player is a Werewolf each night.',
+    "The Seer finds out one player's role every night.",
     'The Doctor protects one player each night, never the same one twice in a row.',
     "Villagers can't do anything special. They talk a load of rubbish and they're usually wrong.",
     '',
@@ -128,8 +128,8 @@ export const rude: Texts = {
         "You know who the other wolves are, so don't get them killed by saying something daft. If you can't agree on who to eat, whoever got the most picks dies, and if it's a tie I pick one at random. During the day, pretend you give a toss about the victim and get someone innocent burnt. You win when half of the people left are wolves."
       ].join('\n'),
       seer: [
-        "You're on the village's team, and you can find out who's a wolf.",
-        "Every night you pick one player, and in the morning I tell you if they're a Werewolf.",
+        "You're on the village's team, and you can find out what everyone really is.",
+        "Every night you pick one player, and in the morning I tell you their role.",
         '',
         "If you find a wolf, for crying out loud tell people before you snuff it. Your role gets revealed when you're dead, so they'll know you weren't talking rubbish. Just don't shout it on day one, or the wolves will eat your backside that night."
       ].join('\n'),

@@ -280,6 +280,14 @@ describe('night prompts', () => {
     expect(prompt(doctor).buttons.map(b => b.text)).not.toContain(name)
   })
 
+  it('tells the seer the exact role', async () => {
+    const seer = await startFive('seer')
+    const doctor = chat.state().game!.players.find(p => p.role === 'doctor')!
+    await chat.tap(seer, doctor.name)
+    await chat.skipPhase()
+    expect(chat.dms(seer).map(m => m.text)).toContain(`${doctor.name} is just a Doctor.`)
+  })
+
   it('lets the seer check the same player again', async () => {
     const seer = await startFive('seer')
     const name = prompt(seer).buttons[0]!.text

@@ -5,7 +5,7 @@ export const polite: Texts = {
   roleIntro: {
     villager: "You're a Villager. You don't have a special power, but you can still talk and vote.",
     werewolf: "You're a Werewolf. Pick someone to eat each night, and try not to get caught.",
-    seer: "You're the Seer. Every night you can check if one person is a Werewolf.",
+    seer: "You're the Seer. Every night you can find out one person's role.",
     doctor: "You're the Doctor. Every night you can protect one person, but not the same one twice in a row."
   },
   lines: {
@@ -40,7 +40,7 @@ export const polite: Texts = {
     wolfPicked: '{name} would like to eat {target}.',
     wolvesSplit: 'Your pack could not agree, so I picked {target} for you.',
     seerWolf: '{target} is a Werewolf.',
-    seerSafe: '{target} is not a Werewolf.'
+    seerOther: '{target} is a {role}.'
   },
   prompts: {
     werewolf: 'Who would you like to eat tonight?',
@@ -87,7 +87,7 @@ export const polite: Texts = {
   rules: [
     'Every night the wolves eat someone. Every day the village votes to burn someone.',
     '',
-    'The Seer checks if one player is a Werewolf each night.',
+    "The Seer finds out one player's role every night.",
     'The Doctor protects one player each night, but not the same one twice in a row.',
     'Villagers have no special power, but they can talk and vote like everyone else.',
     '',
@@ -118,8 +118,8 @@ export const polite: Texts = {
         "You know who the other wolves are. If you can't agree on who to eat, the player with the most picks is eaten, and a tie is decided at random. During the day, act like a villager so nobody suspects you. You win when half of the people left are wolves."
       ].join('\n'),
       seer: [
-        "You're on the village's team, and you can find out who is a wolf.",
-        "Every night you pick one player, and in the morning I tell you if they're a Werewolf.",
+        "You're on the village's team, and you can find out what everyone's role is.",
+        "Every night you pick one player, and in the morning I tell you their role.",
         '',
         "If you find a wolf, try to tell the others before you die. Your role is revealed when you die, so they will know you were telling the truth. If you say it too early, though, the wolves will probably eat you that night."
       ].join('\n'),

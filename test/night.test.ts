@@ -8,7 +8,7 @@ describe('night', () => {
     const step = picks(night(FIVE), [[0, 3], [1, 0], [2, 4]])
     expect(find(step, 'killed')).toMatchObject({ playerId: 'p3', role: 'villager' })
     expect(types(step)).not.toContain('wolves-split')
-    expect(find(step, 'seer-result')).toMatchObject({ targetId: 'p0', isWolf: true })
+    expect(find(step, 'seer-result')).toMatchObject({ targetId: 'p0', role: 'werewolf' })
     expect(step.state.phase).toBe('discussion')
   })
 

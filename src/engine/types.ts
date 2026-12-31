@@ -73,7 +73,7 @@ export type GameEvent =
   | { type: 'night'; round: number }
   | { type: 'wolf-picked'; playerId: string; targetId: string; notifyIds: string[] }
   | { type: 'wolves-split'; targetId: string; notifyIds: string[] }
-  | { type: 'seer-result'; playerId: string; targetId: string; isWolf: boolean }
+  | { type: 'seer-result'; playerId: string; targetId: string; role: Role }
   | { type: 'killed'; playerId: string; role: Role }
   | { type: 'nobody-killed'; saved: boolean }
   | { type: 'discussion' }

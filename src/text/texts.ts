@@ -36,7 +36,7 @@ export interface Texts {
   lines: Record<LineKey, Versions>
   /** Sent to the victim only. */
   eaten: Versions
-  dms: Record<'pack' | 'wolfPicked' | 'wolvesSplit' | 'seerWolf' | 'seerSafe', string>
+  dms: Record<'pack' | 'wolfPicked' | 'wolvesSplit' | 'seerWolf' | 'seerOther', string>
   prompts: Record<'werewolf' | 'seer' | 'doctor' | 'vote' | 'protectedLastNight' | 'nobody', string>
   lobby: Record<
     | 'open'

@@ -226,8 +226,8 @@ function resolveNight(state: GameState, events: GameEvent[], now: number, rng: R
   for (const seer of living.filter(p => p.role === 'seer')) {
     const seenId = pickOf(seer)
     if (seenId === null) continue
-    const isWolf = state.players.find(p => p.id === seenId)!.role === 'werewolf'
-    events.push({ type: 'seer-result', playerId: seer.id, targetId: seenId, isWolf })
+    const role = state.players.find(p => p.id === seenId)!.role!
+    events.push({ type: 'seer-result', playerId: seer.id, targetId: seenId, role })
   }
 
   if (targetId === null || savers.length) {

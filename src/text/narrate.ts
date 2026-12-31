@@ -30,7 +30,7 @@ export function narrate(event: GameEvent, state: GameState, texts: Texts, rng: R
     case 'wolves-split':
       return event.notifyIds.map(id => dm(id, fill(dms.wolvesSplit, { target: nameOf(event.targetId) })))
     case 'seer-result':
-      return [dm(event.playerId, fill(event.isWolf ? dms.seerWolf : dms.seerSafe, { target: nameOf(event.targetId) }))]
+      return [dm(event.playerId, fill(event.role === 'werewolf' ? dms.seerWolf : dms.seerOther, { target: nameOf(event.targetId), role: roleNames[event.role] }))]
     case 'killed':
       return [...group('killed', { name: tagOf(event.playerId), role: roleNames[event.role] }), dm(event.playerId, pick(eaten, rng))]
     case 'nobody-killed':
