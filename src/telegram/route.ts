@@ -3,11 +3,12 @@ import { type Tone, TONES } from '../text/texts'
 import { ROLES } from './guide'
 import type { Update, User } from './types'
 
-export type GroupCommand = 'newgame' | 'extend' | 'startgame' | 'cancel' | 'leave' | 'settings' | 'fill'
+export type GroupCommand = 'newgame' | 'extend' | 'startgame' | 'cancel' | 'leave' | 'settings' | 'rules' | 'guide' | 'fill'
 
 export type RoomRequest =
   | { type: 'command'; command: GroupCommand; argument: string; user: User }
   | { type: 'join'; user: User }
+  | { type: 'guide'; topic: Role | null; callbackId: string; messageId: number }
   | { type: 'tone'; user: User; tone: Tone; callbackId: string; messageId: number }
   | { type: 'pick'; user: User; matchId: number; phaseId: number; targetId: string | null; callbackId: string; messageId: number }
 
@@ -17,7 +18,7 @@ export type Route =
   | { to: 'guide'; chatId: string; topic: Role | null; tap?: { callbackId: string; messageId: number } }
   | { to: 'nowhere' }
 
-const GROUP_COMMANDS: readonly string[] = ['newgame', 'extend', 'startgame', 'cancel', 'leave', 'settings', 'fill'] satisfies GroupCommand[]
+const GROUP_COMMANDS: readonly string[] = ['newgame', 'extend', 'startgame', 'cancel', 'leave', 'settings', 'rules', 'guide', 'fill'] satisfies GroupCommand[]
 const NOWHERE: Route = { to: 'nowhere' }
 
 export const joinLink = (botUsername: string, chatId: string) => `https://t.me/${botUsername}?start=join_${chatId}`
@@ -41,10 +42,9 @@ export function route(update: Update, botUsername: string): Route {
 
   const user = toUser(message.from)
   const chatId = String(message.chat.id)
-  if (command === 'guide') return { to: 'guide', chatId, topic: null }
-  if (command === 'rules') return { to: 'reply', chatId, reply: 'rules' }
-
   if (message.chat.type === 'private') {
+    if (command === 'guide') return { to: 'guide', chatId, topic: null }
+    if (command === 'rules') return { to: 'reply', chatId, reply: 'rules' }
     const joining = /^join_(-\d+)$/.exec(argument)
     if (command === 'start' && joining) return { to: 'room', chatId: joining[1]!, request: { type: 'join', user } }
     if (command === 'start') return { to: 'reply', chatId, reply: 'hello' }
@@ -61,7 +61,10 @@ function routeTap(tap: NonNullable<Update['callback_query']>): Route {
   const page = /^g:(\w*)$/.exec(tap.data ?? '')
   if (page) {
     const topic = ROLES.find(role => role === page[1]) ?? null
-    return { to: 'guide', chatId: String(tap.message.chat.id), topic, tap: { callbackId: tap.id, messageId: tap.message.message_id } }
+    const chatId = String(tap.message.chat.id)
+    const at = { callbackId: tap.id, messageId: tap.message.message_id }
+    // A group has its own settings, which only its room knows.
+    return tap.message.chat.type === 'private' ? { to: 'guide', chatId, topic, tap: at } : { to: 'room', chatId, request: { type: 'guide', topic, ...at } }
   }
 
   const tone = TONES.find(name => tap.data === toneData(name))

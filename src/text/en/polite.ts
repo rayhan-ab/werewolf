@@ -84,6 +84,53 @@ export const polite: Texts = {
     'invalid-target': "You can't choose that player.",
     'same-protection': 'You protected them last night, so please choose someone else.'
   },
+  rules: [
+    'Every night the wolves eat someone. Every day the village votes to burn someone.',
+    '',
+    'The Seer checks if one player is a Werewolf each night.',
+    'The Doctor protects one player each night, but not the same one twice in a row.',
+    'Villagers have no special power, but they can talk and vote like everyone else.',
+    '',
+    'The village wins when every wolf is dead. The wolves win when they are half of whoever is left.',
+    'Players who miss two votes in a row leave the match.'
+  ].join('\n'),
+  guide: {
+    menu: 'Which role would you like to know more about?',
+    back: 'Back to roles',
+    villagerAmount: 'Everyone without another role is a Villager.',
+    amounts: {
+      always: 'Every match has {amount} {role}.',
+      fromPlayers: 'A match needs at least {players} players to have a {role}.',
+      ranges: 'A match has {amount} {role} with {from} to {to} players, {rest}.',
+      range: '{amount} with {from} to {to}'
+    },
+    roles: {
+      villager: [
+        "You're on the village's team and you don't have a special power.",
+        "You don't do anything at night.",
+        '',
+        "During the day you talk and vote. Pay attention to who accuses people without proof and who keeps defending the same person. When someone dies you find out their role, so it helps to go back and check what they said and who voted for them."
+      ].join('\n'),
+      werewolf: [
+        "You're one of the wolves.",
+        'Every night you and the other wolves pick someone to eat.',
+        '',
+        "You know who the other wolves are. If you can't agree on who to eat, the player with the most picks is eaten, and a tie is decided at random. During the day, act like a villager so nobody suspects you. You win when half of the people left are wolves."
+      ].join('\n'),
+      seer: [
+        "You're on the village's team, and you can find out who is a wolf.",
+        "Every night you pick one player, and in the morning I tell you if they're a Werewolf.",
+        '',
+        "If you find a wolf, try to tell the others before you die. Your role is revealed when you die, so they will know you were telling the truth. If you say it too early, though, the wolves will probably eat you that night."
+      ].join('\n'),
+      doctor: [
+        "You're on the village's team, and you can keep people alive.",
+        'Every night you pick one player. If the wolves go after them, nobody dies.',
+        '',
+        "You can protect yourself, but not the same player two nights in a row. Try to guess who the wolves want to eat. It's often someone who is close to finding them."
+      ].join('\n')
+    }
+  },
   settings: {
     current: "I'm polite in this group. An admin can change that when there's no game running.",
     adminOnly: 'Only an admin of this group can change this.',

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { guide, guideData, ROLES } from '../src/telegram/guide'
 import { pickData, route } from '../src/telegram/route'
+import { rude } from '../src/text/en/rude'
 
 const from = { id: 7, first_name: 'Rayhan' }
 const say = (text: string, type = 'group', id = -5) => route({ message: { chat: { id, type }, from, text } }, 'WolfBot')
@@ -32,24 +33,27 @@ describe('route', () => {
     expect(tap('p:nonsense')).toEqual({ to: 'nowhere' })
   })
 
-  it('opens the guide in a group or a DM, and turns its pages in the same message', () => {
-    expect(say('/guide')).toEqual({ to: 'guide', chatId: '-5', topic: null })
+  it('opens the guide in a DM, but leaves it to the room in a group, because groups have settings', () => {
     expect(say('/guide', 'private', 7)).toEqual({ to: 'guide', chatId: '7', topic: null })
-    const tap = (data: string) => route({ callback_query: { id: 'c', from, data, message: { message_id: 3, chat: { id: -5, type: 'group' } } } }, 'WolfBot')
-    expect(tap(guideData('seer'))).toEqual({ to: 'guide', chatId: '-5', topic: 'seer', tap: { callbackId: 'c', messageId: 3 } })
-    expect(tap(guideData(null))).toMatchObject({ to: 'guide', topic: null })
+    expect(say('/rules', 'private', 7)).toEqual({ to: 'reply', chatId: '7', reply: 'rules' })
+    expect(say('/guide')).toMatchObject({ to: 'room', chatId: '-5', request: { type: 'command', command: 'guide' } })
+
+    const tap = (type: string, id: number) =>
+      route({ callback_query: { id: 'c', from, data: guideData('seer'), message: { message_id: 3, chat: { id, type } } } }, 'WolfBot')
+    expect(tap('private', 7)).toEqual({ to: 'guide', chatId: '7', topic: 'seer', tap: { callbackId: 'c', messageId: 3 } })
+    expect(tap('group', -5)).toEqual({ to: 'room', chatId: '-5', request: { type: 'guide', topic: 'seer', callbackId: 'c', messageId: 3 } })
   })
 })
 
 describe('guide', () => {
   it('lists every role, and every page leads back to the list', () => {
-    expect(guide(null).buttons.map(b => b.text)).toEqual(['Villager', 'Werewolf', 'Seer', 'Doctor'])
-    for (const role of ROLES) expect(guide(role).buttons).toEqual([{ text: 'Back to roles', data: guideData(null) }])
+    expect(guide(null, rude).buttons.map(b => b.text)).toEqual(['Villager', 'Werewolf', 'Seer', 'Doctor'])
+    for (const role of ROLES) expect(guide(role, rude).buttons).toEqual([{ text: 'Back to roles', data: guideData(null) }])
   })
 
   it('shows the real role split', () => {
-    expect(guide('werewolf').text).toContain('A match has 1 Werewolf with 4 to 6 players, 2 with 7 to 9 and 3 with 10 to 12.')
-    expect(guide('seer').text).toContain('Every match has 1 Seer.')
-    expect(guide('doctor').text).toContain('A match needs at least 5 players to have a Doctor.')
+    expect(guide('werewolf', rude).text).toContain('A match has 1 Werewolf with 4 to 6 players, 2 with 7 to 9 and 3 with 10 to 12.')
+    expect(guide('seer', rude).text).toContain('Every match has 1 Seer.')
+    expect(guide('doctor', rude).text).toContain('A match needs at least 5 players to have a Doctor.')
   })
 })

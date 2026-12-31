@@ -55,11 +55,19 @@ export interface Texts {
     string
   > & { closed: Record<CloseReason, string> }
   errors: Record<ErrorCode, string>
+  rules: string
+  guide: Record<'menu' | 'back' | 'villagerAmount', string> & {
+    amounts: Record<'always' | 'fromPlayers' | 'ranges' | 'range', string>
+    roles: Record<Role, string>
+  }
   settings: Record<'current' | 'adminOnly' | 'locked', string>
 }
 
 export const toneNames: Record<Tone, string> = { rude: 'Rude', polite: 'Polite' }
 
 const english: Record<Tone, Texts> = { rude, polite }
+
+/** Used in the bot's own DM, where no group's settings apply. */
+export const DEFAULT_TONE: Tone = 'rude'
 
 export const textsFor = (tone: Tone): Texts => english[tone]

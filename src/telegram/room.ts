@@ -4,6 +4,7 @@ import type { GameEvent, GameState, Rng, Step } from '../engine/types'
 import { fill, narrate, rollCall, timeText, warningText } from '../text/narrate'
 import { tag } from '../text/tag'
 import { type Texts, textsFor, type Tone, toneNames, TONES } from '../text/texts'
+import { guide } from './guide'
 import { joinLink, pickData, type RoomRequest, toneData } from './route'
 import type { Button, Telegram, User } from './types'
 
@@ -71,6 +72,7 @@ export class Room {
       if (request.type === 'pick') await this.pick(request)
       else if (request.type === 'join') await this.join(request.user)
       else if (request.type === 'tone') await this.changeTone(request)
+      else if (request.type === 'guide') await this.turnGuidePage(request)
       else await this.command(request, chatTitle)
     })
   }
@@ -168,6 +170,8 @@ export class Room {
     if (command === 'newgame') return this.newGame(user, chatTitle)
     if (command === 'fill' && user.id !== ownerId) return
     if (command === 'settings') return this.showSettings()
+    if (command === 'rules') return this.sayOnce(this.texts.rules)
+    if (command === 'guide') return this.showGuide()
     if (!this.data.game) return this.sayOnce(this.texts.lobby.none)
     if (command === 'fill') return this.addFakePlayers(Number(argument) || MIN_PLAYERS - this.data.game.players.length)
 
@@ -214,6 +218,17 @@ export class Room {
     this.data.tone = tone
     await this.persist()
     await telegram.edit(chatId, messageId, this.texts.settings.current, this.toneButtons())
+  }
+
+  private async showGuide() {
+    const { text, buttons } = guide(null, this.texts)
+    await this.sayOnce(text, buttons)
+  }
+
+  private async turnGuidePage({ topic, callbackId, messageId }: Extract<RoomRequest, { type: 'guide' }>) {
+    const { telegram, chatId } = this.options
+    const { text, buttons } = guide(topic, this.texts)
+    await Promise.all([telegram.toast(callbackId), telegram.edit(chatId, messageId, text, buttons)])
   }
 
   private toneButtons(): Button[] {

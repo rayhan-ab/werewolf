@@ -336,6 +336,19 @@ describe('tone', () => {
     expect(chat.group.at(-1)!.text).toBe(rude.settings.locked)
   })
 
+  it('uses the group tone for /rules and /guide, also during a game', async () => {
+    chat.admins.add('1')
+    await chat.say('1', '/settings')
+    await chat.pressInGroup('1', 'Polite')
+    await startFour()
+    await chat.say('2', '/rules')
+    expect(chat.group.at(-1)!.text).toBe(polite.rules)
+    await chat.say('2', '/guide')
+    expect(chat.group.at(-1)!.text).toBe(polite.guide.menu)
+    await chat.pressInGroup('2', 'Seer')
+    expect(chat.group.at(-1)!.text).toContain(polite.guide.roles.seer)
+  })
+
   it('stays polite in the group and in every DM for a whole game, also after a restart', async () => {
     chat.admins.add('1')
     await chat.say('1', '/settings')

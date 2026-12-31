@@ -1,7 +1,8 @@
 import { MAX_PLAYERS, MIN_PLAYERS, rolesFor } from '../engine/config'
 import type { Role } from '../engine/types'
-import { guideLines, roleNames } from '../text/lines'
-import { listNames } from '../text/narrate'
+import { roleNames } from '../text/lines'
+import { fill, listNames } from '../text/narrate'
+import type { Texts } from '../text/texts'
 import type { Button } from './types'
 
 export const ROLES = ['villager', 'werewolf', 'seer', 'doctor'] as const satisfies Role[]
@@ -9,18 +10,18 @@ export const ROLES = ['villager', 'werewolf', 'seer', 'doctor'] as const satisfi
 export const guideData = (topic: Role | null) => `g:${topic ?? ''}`
 
 /** The role list, or one role's page with a button back to the list. */
-export function guide(topic: Role | null): { text: string; buttons: Button[] } {
-  if (!topic) return { text: guideLines.menu, buttons: ROLES.map(role => ({ text: roleNames[role], data: guideData(role) })) }
+export function guide(topic: Role | null, { guide: texts }: Texts): { text: string; buttons: Button[] } {
+  if (!topic) return { text: texts.menu, buttons: ROLES.map(role => ({ text: roleNames[role], data: guideData(role) })) }
 
-  const amount = topic === 'villager' ? guideLines.villagerAmount : howMany(topic)
+  const amount = topic === 'villager' ? texts.villagerAmount : howMany(topic, texts.amounts)
   return {
-    text: [roleNames[topic], '', guideLines.roles[topic], '', amount].join('\n'),
-    buttons: [{ text: guideLines.back, data: guideData(null) }]
+    text: [roleNames[topic], '', texts.roles[topic], '', amount].join('\n'),
+    buttons: [{ text: texts.back, data: guideData(null) }]
   }
 }
 
 /** Reads the real role split, so the guide cannot go out of date. */
-function howMany(role: Role): string {
+function howMany(role: Role, texts: Texts['guide']['amounts']): string {
   const ranges: { from: number; to: number; amount: number }[] = []
   for (let count = MIN_PLAYERS; count <= MAX_PLAYERS; count++) {
     const amount = rolesFor(count).filter(r => r === role).length
@@ -31,9 +32,7 @@ function howMany(role: Role): string {
 
   const [first, ...more] = ranges.filter(range => range.amount)
   if (!first) return ''
-  if (more.length) {
-    const rest = more.map(({ from, to, amount }) => `${amount} with ${from} to ${to}`)
-    return `A match has ${first.amount} ${roleNames[role]} with ${first.from} to ${first.to} players, ${listNames(rest)}.`
-  }
-  return first.from === MIN_PLAYERS ? `Every match has ${first.amount} ${roleNames[role]}.` : `A match needs at least ${first.from} players to have a ${roleNames[role]}.`
+  const values = { ...first, role: roleNames[role], players: first.from }
+  if (more.length) return fill(texts.ranges, { ...values, rest: listNames(more.map(range => fill(texts.range, range))) })
+  return fill(first.from === MIN_PLAYERS ? texts.always : texts.fromPlayers, values)
 }
