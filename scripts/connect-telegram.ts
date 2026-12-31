@@ -7,19 +7,18 @@ if (!workerUrl?.startsWith('https://') || !TELEGRAM_BOT_TOKEN || !TELEGRAM_WEBHO
   process.exit(1)
 }
 
-const everywhere = [
-  { command: 'guide', description: 'See what each role does' },
-  { command: 'rules', description: 'Read the short rules' }
-]
+/** Each command with its description in English, and in Indonesian for people whose Telegram is in Indonesian. */
 const inGroups = [
-  { command: 'newgame', description: 'Open a room for a new match' },
-  { command: 'extend', description: 'Add 30 seconds before the match starts' },
-  { command: 'startgame', description: 'Start now (host only)' },
-  { command: 'leave', description: 'Leave the room before the match starts' },
-  { command: 'cancel', description: 'Close the room (host only)' },
-  { command: 'settings', description: 'Change my language, or make me rude or polite (admins only)' },
-  ...everywhere
-]
+  ['newgame', 'Open a room for a new match', 'Buka permainan baru di grup ini'],
+  ['extend', 'Add 30 seconds before the match starts', 'Tambah 30 detik sebelum permainan dimulai'],
+  ['startgame', 'Start now (host only)', 'Mulai sekarang (khusus host)'],
+  ['leave', 'Leave the room before the match starts', 'Keluar sebelum permainan dimulai'],
+  ['cancel', 'Close the room (host only)', 'Batalkan permainan (khusus host)'],
+  ['settings', 'Change my language, or make me rude or polite (admins only)', 'Ganti bahasa saya, atau buat saya kasar atau sopan (khusus admin)'],
+  ['guide', 'See what each role does', 'Lihat penjelasan setiap role'],
+  ['rules', 'Read the short rules', 'Baca aturan singkatnya']
+] as const
+const everywhere = inGroups.filter(([command]) => command === 'guide' || command === 'rules')
 
 async function call(method: string, body: object) {
   const response = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/${method}`, {
@@ -32,8 +31,12 @@ async function call(method: string, body: object) {
   console.log(`${method} done`)
 }
 
-await call('setMyCommands', { commands: everywhere })
-await call('setMyCommands', { commands: inGroups, scope: { type: 'all_group_chats' } })
+for (const language_code of ['', 'id']) {
+  const menu = (commands: readonly (typeof inGroups)[number][]) =>
+    commands.map(([command, english, indonesian]) => ({ command, description: language_code === 'id' ? indonesian : english }))
+  await call('setMyCommands', { commands: menu(everywhere), language_code })
+  await call('setMyCommands', { commands: menu(inGroups), scope: { type: 'all_group_chats' }, language_code })
+}
 await call('setWebhook', {
   url: new URL('/telegram', workerUrl).href,
   secret_token: TELEGRAM_WEBHOOK_SECRET,
