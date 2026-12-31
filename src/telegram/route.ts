@@ -1,12 +1,14 @@
 import type { Role } from '../engine/types'
+import { type Tone, TONES } from '../text/texts'
 import { ROLES } from './guide'
 import type { Update, User } from './types'
 
-export type GroupCommand = 'newgame' | 'extend' | 'startgame' | 'cancel' | 'leave' | 'fill'
+export type GroupCommand = 'newgame' | 'extend' | 'startgame' | 'cancel' | 'leave' | 'settings' | 'fill'
 
 export type RoomRequest =
   | { type: 'command'; command: GroupCommand; argument: string; user: User }
   | { type: 'join'; user: User }
+  | { type: 'tone'; user: User; tone: Tone; callbackId: string; messageId: number }
   | { type: 'pick'; user: User; matchId: number; phaseId: number; targetId: string | null; callbackId: string; messageId: number }
 
 export type Route =
@@ -15,7 +17,7 @@ export type Route =
   | { to: 'guide'; chatId: string; topic: Role | null; tap?: { callbackId: string; messageId: number } }
   | { to: 'nowhere' }
 
-const GROUP_COMMANDS: readonly string[] = ['newgame', 'extend', 'startgame', 'cancel', 'leave', 'fill'] satisfies GroupCommand[]
+const GROUP_COMMANDS: readonly string[] = ['newgame', 'extend', 'startgame', 'cancel', 'leave', 'settings', 'fill'] satisfies GroupCommand[]
 const NOWHERE: Route = { to: 'nowhere' }
 
 export const joinLink = (botUsername: string, chatId: string) => `https://t.me/${botUsername}?start=join_${chatId}`
@@ -23,6 +25,8 @@ export const joinLink = (botUsername: string, chatId: string) => `https://t.me/$
 /** Button data is limited to 64 bytes. The match and phase make old buttons harmless. */
 export const pickData = (chatId: string, matchId: number, phaseId: number, targetId: string | null) =>
   `p:${chatId}:${matchId}:${phaseId}:${targetId ?? ''}`
+
+export const toneData = (tone: Tone) => `t:${tone}`
 
 /** Decides which group's room an update belongs to, if any. */
 export function route(update: Update, botUsername: string): Route {
@@ -58,6 +62,12 @@ function routeTap(tap: NonNullable<Update['callback_query']>): Route {
   if (page) {
     const topic = ROLES.find(role => role === page[1]) ?? null
     return { to: 'guide', chatId: String(tap.message.chat.id), topic, tap: { callbackId: tap.id, messageId: tap.message.message_id } }
+  }
+
+  const tone = TONES.find(name => tap.data === toneData(name))
+  if (tone) {
+    const request: RoomRequest = { type: 'tone', user: toUser(tap.from), tone, callbackId: tap.id, messageId: tap.message.message_id }
+    return { to: 'room', chatId: String(tap.message.chat.id), request }
   }
 
   const match = /^p:(-\d+):(\d+):(\d+):(\w*)$/.exec(tap.data ?? '')

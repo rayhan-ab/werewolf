@@ -93,5 +93,10 @@ export const rude: Texts = {
     'no-night-action': "You've got nothing to do at night, go to sleep.",
     'invalid-target': "You can't pick that one.",
     'same-protection': 'You protected them last night. Pick someone else.'
+  },
+  settings: {
+    current: "I'm rude in this group. If that upsets you, an admin can change it when there's no game running.",
+    adminOnly: "Only admins can change this, and you're not one, mate.",
+    locked: 'Finish the bloody game first, then you can change it.'
   }
 }

@@ -1,4 +1,9 @@
 import type { ErrorCode, GameEvent, Role } from '../engine/types'
+import { polite } from './en/polite'
+import { rude } from './en/rude'
+
+export const TONES = ['rude', 'polite'] as const
+export type Tone = (typeof TONES)[number]
 
 /** Several versions of one line. The bot picks one at random. */
 type Versions = readonly [string, ...string[]]
@@ -50,4 +55,11 @@ export interface Texts {
     string
   > & { closed: Record<CloseReason, string> }
   errors: Record<ErrorCode, string>
+  settings: Record<'current' | 'adminOnly' | 'locked', string>
 }
+
+export const toneNames: Record<Tone, string> = { rude: 'Rude', polite: 'Polite' }
+
+const english: Record<Tone, Texts> = { rude, polite }
+
+export const textsFor = (tone: Tone): Texts => english[tone]

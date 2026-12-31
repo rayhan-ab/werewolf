@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { polite } from '../src/text/en/polite'
 import { rude } from '../src/text/en/rude'
 import { FakeChat, GROUP } from './fakeTelegram'
 
@@ -304,5 +305,46 @@ describe('fake players', () => {
     if (chat.state().game!.phase === 'lobby') await chat.say('1', '/startgame')
     await playToTheEnd()
     expect(chat.messages.filter(m => m.chatId.startsWith('fake_'))).toEqual([])
+  })
+})
+
+describe('tone', () => {
+  const SWEARING = /\b(damn\w*|rubbish\w*|backside\w*|damn|idiots?|gits?|cowards?|dumb\w*|hell|useless|bloody|backside|plonkers?|rubbish|muppets?|pillocks?|sod|rubbish|numpties?|gits?)\b/i
+
+  it('lets an admin change it, and nobody else', async () => {
+    chat.admins.add('1')
+    await chat.say('2', '/settings')
+    expect(chat.group.at(-1)).toMatchObject({ text: rude.settings.current, buttons: [{ text: '✅ Rude' }, { text: 'Polite' }] })
+
+    await chat.pressInGroup('2', 'Polite')
+    expect(chat.toasts.at(-1)).toBe(rude.settings.adminOnly)
+    expect(chat.group.at(-1)!.text).toBe(rude.settings.current)
+
+    await chat.pressInGroup('1', 'Polite')
+    expect(chat.group.at(-1)).toMatchObject({ text: polite.settings.current, buttons: [{ text: 'Rude' }, { text: '✅ Polite' }] })
+  })
+
+  it('cannot change during a game, not even in the lobby', async () => {
+    chat.admins.add('1')
+    await chat.say('1', '/settings')
+    const settings = chat.messages.length - 1
+    await chat.say('1', '/newgame')
+    const [, button] = chat.messages[settings]!.buttons
+    await chat.press('1', 'data' in button! ? button.data : '', settings, GROUP)
+    expect(chat.toasts.at(-1)).toBe(rude.settings.locked)
+    await chat.say('1', '/settings')
+    expect(chat.group.at(-1)!.text).toBe(rude.settings.locked)
+  })
+
+  it('stays polite in the group and in every DM for a whole game, also after a restart', async () => {
+    chat.admins.add('1')
+    await chat.say('1', '/settings')
+    await chat.pressInGroup('1', 'Polite')
+    chat.restart()
+    const before = chat.messages.length
+    await startFour()
+    await playToTheEnd()
+    for (const { text } of chat.messages.slice(before)) expect(text).not.toMatch(SWEARING)
+    expect(polite.lines.villageWins.concat(polite.lines.wolvesWin).some(line => chat.group.at(-1)!.text.startsWith(line))).toBe(true)
   })
 })

@@ -22,6 +22,7 @@ export class FakeChat {
   edits = 0
   toasts: (string | undefined)[] = []
   blocked = new Set<string>()
+  admins = new Set<string>()
   time = 0
   wakeTime: number | null = null
   room: Room
@@ -52,8 +53,17 @@ export class FakeChat {
     await this.press(userId, button.data, index)
   }
 
-  press(userId: string, data: string, messageId: number) {
-    return this.deliver({ callback_query: { id: 'tap', from: from(userId), data, message: { message_id: messageId, chat: { id: Number(userId), type: 'private' } } } })
+  /** Presses a button on a message in the group. */
+  pressInGroup(userId: string, label: string) {
+    const index = this.messages.findLastIndex(m => m.chatId === GROUP && m.buttons.length)
+    const button = this.messages[index]!.buttons.find(b => b.text.endsWith(label))
+    if (!button || !('data' in button)) throw new Error(`No button ${label} in the group`)
+    const message = { message_id: index, chat: { id: Number(GROUP), type: 'supergroup' } }
+    return this.deliver({ callback_query: { id: 'tap', from: from(userId), data: button.data, message } })
+  }
+
+  press(userId: string, data: string, messageId: number, chatId = userId) {
+    return this.deliver({ callback_query: { id: 'tap', from: from(userId), data, message: { message_id: messageId, chat: { id: Number(chatId), type: chatId === GROUP ? 'supergroup' : 'private' } } } })
   }
 
   /** Jumps to the next time the room asked to be woken. */
@@ -106,6 +116,7 @@ export class FakeChat {
           this.messages[id].removed = true
         }
       },
+      isAdmin: async (_, userId) => this.admins.has(userId),
       toast: async (_, text) => void this.toasts.push(text)
     }
     const store: RoomStore = {

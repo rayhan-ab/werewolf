@@ -6,7 +6,7 @@ const MAX_WAIT_SECONDS = 10
 interface Reply {
   ok: boolean
   description?: string
-  result?: { message_id?: number }
+  result?: { message_id?: number } | { user: { id: number } }[]
   parameters?: { retry_after?: number }
 }
 
@@ -48,13 +48,17 @@ export function telegramApi(token: string, baseUrl = 'https://api.telegram.org')
         reply_markup: keyboard(buttons)
       }
       const reply = await attempt('sendMessage', body, true)
-      return reply.result?.message_id ?? null
+      return reply.result && 'message_id' in reply.result ? (reply.result.message_id ?? null) : null
     },
     async edit(chatId, messageId, text, buttons) {
       await attempt('editMessageText', { chat_id: chatId, message_id: messageId, text: toHtml(text), parse_mode: 'HTML', reply_markup: keyboard(buttons) }, false)
     },
     async remove(chatId, messageIds) {
       await attempt('deleteMessages', { chat_id: chatId, message_ids: messageIds }, false)
+    },
+    async isAdmin(chatId, userId) {
+      const { result } = await attempt('getChatAdministrators', { chat_id: chatId }, false)
+      return Array.isArray(result) && result.some(admin => String(admin.user.id) === userId)
     },
     async toast(callbackId, text) {
       await attempt('answerCallbackQuery', { callback_query_id: callbackId, text }, false)

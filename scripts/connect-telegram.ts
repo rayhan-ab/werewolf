@@ -17,6 +17,7 @@ const inGroups = [
   { command: 'startgame', description: 'Start now (host only)' },
   { command: 'leave', description: 'Leave the room before the match starts' },
   { command: 'cancel', description: 'Close the room (host only)' },
+  { command: 'settings', description: 'Make me rude or polite (admins only)' },
   ...everywhere
 ]
 

@@ -8,6 +8,7 @@ export interface Telegram {
   edit(chatId: string, messageId: number, text: string, buttons?: Button[]): Promise<void>
   /** Removes the bot's own messages. This works without being an admin. */
   remove(chatId: string, messageIds: number[]): Promise<void>
+  isAdmin(chatId: string, userId: string): Promise<boolean>
   /** Answers a button tap with a small popup. */
   toast(callbackId: string, text?: string): Promise<void>
 }
