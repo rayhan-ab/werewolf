@@ -81,7 +81,7 @@ describe('lobby', () => {
       expect(chat.group.at(-1)!.text).toContain(`${text} to join. 1 in, and I need at least 4.`)
     }
     await chat.nextWake()
-    expect(chat.group.map(m => m.text)).toEqual([expect.stringContaining('New game'), expect.stringMatching(/^The match doesn't start\. Time's up with only 1 in/)])
+    expect(chat.group.map(m => m.text)).toEqual([expect.stringContaining('New game'), expect.stringMatching(/^The match doesn't start\. Only 1 of you turned up/)])
   })
 
   it('reminds again after more time, starting at 2 minutes', async () => {
