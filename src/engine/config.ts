@@ -8,6 +8,8 @@ export const MAX_MISSED_VOTES = 2
 
 export const LOBBY_MS = 120 * SECOND
 export const EXTEND_MS = 30 * SECOND
+/** The wait between two extensions, whoever asks. */
+export const EXTEND_GAP_MS = 20 * SECOND
 export const LOBBY_MAX_MS = 300 * SECOND
 export const NIGHT_MS = 45 * SECOND
 /** The pause between the last night pick and the morning, so nobody dies the moment night falls. */

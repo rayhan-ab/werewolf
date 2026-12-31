@@ -1,6 +1,7 @@
 import {
   DAWN_MS,
   DISCUSSION_MS,
+  EXTEND_GAP_MS,
   EXTEND_MS,
   LOBBY_MAX_MS,
   LOBBY_MS,
@@ -23,6 +24,7 @@ export function createGame(host: { id: string; name: string }, now: number): Gam
     hostId: host.id,
     players: [newPlayer(host.id, host.name)],
     openedAt: now,
+    extendedAt: null,
     deadline: now + LOBBY_MS,
     picks: {},
     lastProtected: {},
@@ -110,6 +112,8 @@ function lobbyAction(
   if (action.type === 'extend') {
     const limit = state.openedAt + LOBBY_MAX_MS
     if (state.deadline === null || state.deadline >= limit) return 'max-extended'
+    if (state.extendedAt !== null && now < state.extendedAt + EXTEND_GAP_MS) return 'extended-too-soon'
+    state.extendedAt = now
     state.deadline = Math.min(state.deadline + EXTEND_MS, limit)
     events.push({ type: 'extended', deadline: state.deadline })
     return

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyAction } from '../src/engine/game'
+import type { GameState } from '../src/engine/types'
 import { expire, find, first, FIVE, lobby, night, ok } from './helpers'
 
 describe('lobby', () => {
@@ -12,14 +13,15 @@ describe('lobby', () => {
     expect(lobby(12).phase).toBe('night')
   })
 
-  it('extends by 30 seconds, up to 5 minutes in total', () => {
-    let state = lobby(2)
-    const before = state.deadline!
-    state = ok(applyAction(state, { type: 'extend', playerId: 'p1' }, 0, first)).state
-    expect(state.deadline).toBe(before + 30_000)
-    for (let i = 0; i < 5; i++) state = ok(applyAction(state, { type: 'extend', playerId: 'p1' }, 0, first)).state
+  it('extends by 30 seconds, up to 5 minutes in total, with 20 seconds in between', () => {
+    const extend = (state: GameState, now: number, playerId = 'p1') => applyAction(state, { type: 'extend', playerId }, now, first)
+    let state = ok(extend(lobby(2), 0)).state
+    expect(state.deadline).toBe(150_000)
+    expect(extend(state, 19_999, 'p0').error).toBe('extended-too-soon')
+
+    for (let now = 20_000; now <= 100_000; now += 20_000) state = ok(extend(state, now)).state
     expect(state.deadline).toBe(300_000)
-    expect(applyAction(state, { type: 'extend', playerId: 'p1' }, 0, first).error).toBe('max-extended')
+    expect(extend(state, 120_000).error).toBe('max-extended')
   })
 
   it('lets only the host start or cancel, and needs 4 players to start', () => {

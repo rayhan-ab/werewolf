@@ -100,6 +100,17 @@ describe('lobby', () => {
     expect(texts.some(text => /^The match starts now.* 4 /.test(text))).toBe(true)
   })
 
+  it('answers spam once, then again after 10 seconds', async () => {
+    await chat.say('1', '/newgame')
+    for (let i = 0; i < 5; i++) await chat.say('1', '/extend')
+    expect(chat.state().game!.deadline).toBe(150_000)
+    const complaints = () => chat.group.filter(m => m.text === errorLines['extended-too-soon'])
+    expect(complaints()).toHaveLength(1)
+    chat.time += 10_000
+    await chat.say('1', '/extend')
+    expect(complaints()).toHaveLength(2)
+  })
+
   it('tells people when a command does not apply', async () => {
     await chat.say('1', '/startgame')
     expect(chat.group.at(-1)!.text).toBe(lobbyLines.none)

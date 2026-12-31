@@ -92,6 +92,7 @@ export const errorLines: Record<ErrorCode, string> = {
   'not-host': 'Only the host can do that.',
   'not-enough-players': 'You need at least 4 players. Count again.',
   'max-extended': "That's enough waiting. 5 minutes is the limit.",
+  'extended-too-soon': 'You just got 30 more seconds. Wait a bit before you beg for more.',
   dead: "You're dead. Act like it.",
   'no-night-action': 'You have nothing to do at night. Go to sleep.',
   'invalid-target': "You can't pick that one.",

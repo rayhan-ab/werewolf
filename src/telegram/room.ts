@@ -10,6 +10,8 @@ import type { Button, Telegram, User } from './types'
 /** Telegram allows about 20 messages a minute in a group, so votes that arrive close together share a message. */
 const VOTE_GAP_MS = 4000
 const BOARD_EDIT_MS = 4000
+/** The same complaint is not repeated within this time, so spamming a command cannot use up the message limit. */
+const COMPLAINT_GAP_MS = 10_000
 const FAKE_NAMES = ['Arkan', 'Bryan', 'Citra', 'Daffa', 'Fathir', 'Gavin', 'Keisha', 'Nayla', 'Raka', 'Salsa', 'Vania', 'Zahra']
 
 /** These get a group message of their own. */
@@ -58,6 +60,7 @@ export interface RoomOptions {
 export class Room {
   private queue: Promise<unknown> = Promise.resolve()
   private loaded = false
+  private lastComplaint = { text: '', at: 0 }
   private data: RoomData = { matchId: 0, game: null, board: null, votes: { lines: [], sentAt: 0 }, reminded: 0, reminderIds: [] }
 
   constructor(private readonly options: RoomOptions) {}
@@ -158,18 +161,18 @@ export class Room {
     const { rng, now, ownerId } = this.options
     if (command === 'newgame') return this.newGame(user, chatTitle)
     if (command === 'fill' && user.id !== ownerId) return
-    if (!this.data.game) return void (await this.sayInGroup(lobbyLines.none))
+    if (!this.data.game) return this.complain(lobbyLines.none)
     if (command === 'fill') return this.addFakePlayers(Number(argument) || MIN_PLAYERS - this.data.game.players.length)
 
     const type = command === 'startgame' ? 'start' : command
     const step = applyAction(this.data.game, { type, playerId: user.id }, now(), rng)
-    if (step.error) await this.sayInGroup(errorLines[step.error])
+    if (step.error) await this.complain(errorLines[step.error])
     else await this.advance(step)
   }
 
   private async newGame(host: User, chatTitle: string) {
     const { chatId, botUsername, telegram, now } = this.options
-    if (this.data.game && this.data.game.phase !== 'ended') return void (await this.sayInGroup(lobbyLines.busy))
+    if (this.data.game && this.data.game.phase !== 'ended') return this.complain(lobbyLines.busy)
 
     // The host plays too, so the bot must be able to DM them before the room opens.
     if ((await telegram.send(host.id, fill(lobbyLines.hosting, { group: chatTitle }))) === null) {
@@ -362,6 +365,13 @@ export class Room {
   private joinButton(): Button[] {
     const { botUsername, chatId } = this.options
     return [{ text: lobbyLines.join, url: joinLink(botUsername, chatId) }]
+  }
+
+  private async complain(text: string) {
+    const now = this.options.now()
+    if (text === this.lastComplaint.text && now < this.lastComplaint.at + COMPLAINT_GAP_MS) return
+    this.lastComplaint = { text, at: now }
+    await this.sayInGroup(text)
   }
 
   private async sayInGroup(text: string): Promise<number | null> {

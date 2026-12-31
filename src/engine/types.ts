@@ -19,6 +19,8 @@ export interface GameState {
   hostId: string
   players: Player[]
   openedAt: number
+  /** When the lobby last got more time. */
+  extendedAt: number | null
   /** When the current phase ends, in epoch milliseconds. Null once the game is over. */
   deadline: number | null
   /** Living night actors and voters mapped to their pick. A null vote means "burn nobody". */
@@ -44,6 +46,7 @@ export type ErrorCode =
   | 'not-host'
   | 'not-enough-players'
   | 'max-extended'
+  | 'extended-too-soon'
   | 'dead'
   | 'no-night-action'
   | 'invalid-target'
