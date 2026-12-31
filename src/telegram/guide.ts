@@ -1,6 +1,7 @@
 import { MAX_PLAYERS, MIN_PLAYERS, rolesFor } from '../engine/config'
 import type { Role } from '../engine/types'
 import { guideLines, roleNames } from '../text/lines'
+import { listNames } from '../text/narrate'
 import type { Button } from './types'
 
 export const ROLES = ['villager', 'werewolf', 'seer', 'doctor'] as const satisfies Role[]
@@ -18,7 +19,7 @@ export function guide(topic: Role | null): { text: string; buttons: Button[] } {
   }
 }
 
-/** Reads the real role split, so the guide cannot go out of date. Example: "4 to 6 players: 1". */
+/** Reads the real role split, so the guide cannot go out of date. */
 function howMany(role: Role): string {
   const ranges: { from: number; to: number; amount: number }[] = []
   for (let count = MIN_PLAYERS; count <= MAX_PLAYERS; count++) {
@@ -27,5 +28,12 @@ function howMany(role: Role): string {
     if (last?.amount === amount) last.to = count
     else ranges.push({ from: count, to: count, amount })
   }
-  return ranges.map(({ from, to, amount }) => `${from === to ? from : `${from} to ${to}`} players: ${amount || 'none'}`).join('\n')
+
+  const [first, ...more] = ranges.filter(range => range.amount)
+  if (!first) return ''
+  if (more.length) {
+    const rest = more.map(({ from, to, amount }) => `${amount} with ${from} to ${to}`)
+    return `A match has ${first.amount} ${roleNames[role]} with ${first.from} to ${first.to} players, ${listNames(rest)}.`
+  }
+  return first.from === MIN_PLAYERS ? `Every match has ${first.amount} ${roleNames[role]}.` : `A match needs at least ${first.from} players to have a ${roleNames[role]}.`
 }

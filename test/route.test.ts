@@ -48,7 +48,8 @@ describe('guide', () => {
   })
 
   it('shows the real role split', () => {
-    expect(guide('werewolf').text).toContain('4 to 6 players: 1\n7 to 9 players: 2\n10 to 12 players: 3')
-    expect(guide('doctor').text).toContain('4 players: none\n5 to 12 players: 1')
+    expect(guide('werewolf').text).toContain('A match has 1 Werewolf with 4 to 6 players, 2 with 7 to 9 and 3 with 10 to 12.')
+    expect(guide('seer').text).toContain('Every match has 1 Seer.')
+    expect(guide('doctor').text).toContain('A match needs at least 5 players to have a Doctor.')
   })
 })

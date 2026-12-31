@@ -60,6 +60,9 @@ export function rollCall({ players }: GameState): string {
   return [...living, ...dead].join('\n')
 }
 
+/** Example: "Arkan, Bryan and Citra". */
+export const listNames = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
+
 export const warningText = (seconds: number, rng: Rng) => fill(pick(lines.warning, rng), { seconds })
 
 export function fill(template: string, values: Record<string, string | number>): string {
