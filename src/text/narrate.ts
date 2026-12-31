@@ -1,5 +1,5 @@
 import { DISCUSSION_MS, VOTE_MS } from '../engine/config'
-import type { GameEvent, GameState, Rng } from '../engine/types'
+import type { GameEvent, GameState, PlayerResult, Rng, Tally, Team } from '../engine/types'
 import { roleNames } from './lines'
 import { tag } from './tag'
 import type { Texts } from './texts'
@@ -8,7 +8,8 @@ export type Message = { to: 'group'; text: string } | { to: 'player'; playerId: 
 
 /** Turns one game event into the messages to send. Lobby events are drawn by the lobby screen instead. */
 export function narrate(event: GameEvent, state: GameState, texts: Texts, rng: Rng): Message[] {
-  const { dms, eaten, lines, roleIntro } = texts
+  const { blame, dms, eaten, lines, roleIntro } = texts
+  const { tally } = state
   const tagOf = (id: string) => tag(state.players.find(p => p.id === id) ?? { id: '', name: 'Someone' })
   const nameOf = (id: string) => state.players.find(p => p.id === id)?.name ?? 'Someone'
   const group = (key: keyof typeof lines, values: Record<string, string | number> = {}): Message[] => {
@@ -34,7 +35,9 @@ export function narrate(event: GameEvent, state: GameState, texts: Texts, rng: R
     case 'killed':
       return [...group('killed', { name: tagOf(event.playerId), role: roleNames[event.role] }), dm(event.playerId, pick(eaten, rng))]
     case 'nobody-killed':
-      return group(event.saved ? 'saved' : 'nobodyKilled')
+      if (event.saved) return group(tally.nightsWithoutKill > 1 ? 'savedAgain' : 'saved')
+      if (tally.nightsForgotten > 1) return group('nobodyKilledAgain')
+      return [{ to: 'group', text: pick(state.players.every(p => p.alive) ? [...lines.nobodyKilled, ...lines.everyoneAlive] : lines.nobodyKilled, rng) }]
     case 'discussion':
       return group('discussion', { seconds: DISCUSSION_MS / 1000 })
     case 'vote':
@@ -44,20 +47,43 @@ export function narrate(event: GameEvent, state: GameState, texts: Texts, rng: R
       if (event.targetId === null) return group(event.changed ? 'changedToNobody' : 'votedNobody', { voter })
       return group(event.changed ? 'changedVote' : 'voted', { voter, target: tagOf(event.targetId) })
     }
-    case 'burned':
-      return group(event.role === 'werewolf' ? 'burnedWolf' : 'burnedVillage', { name: tagOf(event.playerId), role: roleNames[event.role] })
+    case 'burned': {
+      const values = { name: tagOf(event.playerId), role: roleNames[event.role], count: tally.innocentsBurned }
+      if (event.role === 'werewolf') return group('burnedWolf', values)
+      if (tally.innocentsBurned > 2) return group('burnedVillageFedUp', values)
+      const [message] = group(tally.innocentsBurned === 2 ? 'burnedVillageAgain' : 'burnedVillage', values)
+      if (!blame || rng() < 0.5) return [message!]
+      return [{ to: 'group', text: `${message!.text} ${fill(pick(blame, rng), { voter: tagOf(event.firstVoterId) })}` }]
+    }
     case 'nobody-burned':
-      return group('nobodyBurned')
+      if (event.reason === 'tie') return group(tally.ties > 1 ? 'tieAgain' : 'tie')
+      return group(event.reason === 'chosen' ? 'choseNobody' : 'noVotes')
     case 'removed':
       return group('removed', { name: tagOf(event.playerId), role: roleNames[event.role] })
     case 'ended': {
-      const [message] = group(event.winner === 'village' ? 'villageWins' : event.winner === 'wolves' ? 'wolvesWin' : 'abandoned')
+      const { key, count = 0 } = ending(event.winner, event.results, tally)
+      const [message] = group(key, { count })
       const roles = event.results.map(r => `${r.won ? '🏆' : '💀'} ${tagOf(r.playerId)}: ${roleNames[r.role]}`)
       return [{ to: 'group', text: [message!.text, '', ...roles].join('\n') }]
     }
     default:
       return []
   }
+}
+
+/** Names what cost the winners the most time, but only when it happened at least twice. */
+function ending(winner: Team | null, results: PlayerResult[], tally: Tally): { key: keyof Texts['lines']; count?: number } {
+  const { innocentsBurned, votesWithoutBurn, nightsWithoutKill } = tally
+  if (winner === 'village') {
+    if (Math.max(innocentsBurned, votesWithoutBurn) > 1) {
+      return innocentsBurned >= votesWithoutBurn ? { key: 'villageWinsAfterBurning', count: innocentsBurned } : { key: 'villageWinsAfterNoBurns', count: votesWithoutBurn }
+    }
+    const wolfLeft = results.some(r => r.role === 'werewolf' && r.removed)
+    return { key: innocentsBurned || wolfLeft ? 'villageWins' : 'villageWinsClean' }
+  }
+  if (winner === null) return { key: 'abandoned' }
+  if (Math.max(innocentsBurned, nightsWithoutKill) < 2) return { key: 'wolvesWin' }
+  return innocentsBurned >= nightsWithoutKill ? { key: 'wolvesWinHelped', count: innocentsBurned } : { key: 'wolvesWinHungry', count: nightsWithoutKill }
 }
 
 const pick = (options: readonly string[], rng: Rng) => options[Math.floor(rng() * options.length)]!
@@ -81,6 +107,10 @@ export function timeText(ms: number, { words }: Texts): string {
 }
 
 export const warningText = (seconds: number, texts: Texts, rng: Rng) => fill(pick(texts.lines.warning, rng), { seconds })
+
+/** For a group that hardly talked. `count` is the number of messages in the first minute. */
+export const quietText = (seconds: number, count: number, { lines, words }: Texts, rng: Rng) =>
+  fill(pick(lines.quiet, rng), { seconds, count: fill(count === 1 ? words.message : words.messages, { count }) })
 
 export function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key]))

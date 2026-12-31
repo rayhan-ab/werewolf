@@ -1,8 +1,9 @@
 import type { Texts } from '../texts'
 
-// Basa Jawa krama. No colons in the middle of a sentence. Friendly and plain, without swearing or insults.
+// Basa Jawa krama, friendly and relaxed, never an insult. The only polite text that uses formal speech.
+// It has its own lines and is not a translation of the English ones, so do not "sync" them. No colons in the middle of a sentence.
 export const polite: Texts = {
-  words: { and: 'kaliyan', seconds: '{count} detik', minute: '1 menit', minutes: '{count} menit' },
+  words: { and: 'kaliyan', seconds: '{count} detik', minute: '1 menit', minutes: '{count} menit', message: '1 chat', messages: '{count} chat' },
   roleIntro: {
     villager: 'Panjenengan Villager. Panjenengan boten gadhah kekiyatan khusus, nanging tetep saged rembagan lan milih.',
     werewolf: 'Panjenengan Werewolf. Saben dalu pilih satunggal tiyang kangge dipunmangsa, lan sampun ngantos konangan.',
@@ -10,31 +11,52 @@ export const polite: Texts = {
     doctor: 'Panjenengan Doctor. Saben dalu panjenengan saged njagi satunggal tiyang, nanging boten pareng tiyang ingkang sami kalih dalu beruntun.'
   },
   lines: {
-    started: ['Mangga dipunwiwiti. Ingkang dolanan {count} tiyang, role panjenengan wonten ing DM.', 'Sampun kempal {count} tiyang, mangga dipunwiwiti. Role panjenengan sampun kula kintun wonten ing DM.'],
+    started: [
+      'Mangga dipunwiwiti. Ingkang dolanan {count} tiyang, role panjenengan wonten ing DM.',
+      'Sampun kempal {count} tiyang, mangga dipunwiwiti. Role panjenengan sampun kula kintun wonten ing DM.'
+    ],
     night: ['Dalu kaping {round}. Sugeng sare. Ingkang gadhah tugas, mangga mriksani DM.', 'Sampun dalu, dalu kaping {round}. Ingkang gadhah tugas, mangga dipunrampungaken wonten ing DM.'],
-    killed: ['Sugeng enjing. Wau dalu {name} dipunmangsa srigala. Jebulipun {role}.', '{name} sampun boten wonten, dipunmangsa srigala wau dalu. Jebulipun {role}.', 'Nyuwun pangapunten, {name} boten wilujeng wau dalu. Jebulipun {role}.'],
-    saved: ['Wau dalu srigalanipun dhateng, nanging dipunpapag Doctor. Sedaya wilujeng.', 'Sedaya wilujeng, matur nuwun dhateng Doctor.'],
-    nobodyKilled: ['Sugeng enjing. Wau dalu boten wonten ingkang dipunmangsa.', 'Enjing punika sedaya taksih jangkep.'],
+    killed: [
+      'Sugeng enjing. Wau dalu {name} dipunmangsa srigala. Jebulipun {role}.',
+      '{name} sampun boten wonten, dipunmangsa srigala wau dalu. Jebulipun {role}.',
+      'Nyuwun pangapunten, {name} boten wilujeng wau dalu. Jebulipun {role}.'
+    ],
+    saved: ['Wau dalu srigalanipun dhateng, nanging dipunpapag Doctor. Boten wonten ingkang dipunmangsa.', 'Wau dalu boten wonten ingkang dipunmangsa, matur nuwun dhateng Doctor.'],
+    savedAgain: ['Srigalanipun gagal malih, sapunika dipunpapag Doctor. Boten wonten ingkang dipunmangsa.'],
+    nobodyKilled: ['Sugeng enjing. Wau dalu boten wonten ingkang dipunmangsa.'],
+    everyoneAlive: ['Enjing punika sedaya taksih jangkep.'],
+    nobodyKilledAgain: ['Sugeng enjing. Wau dalu srigalanipun boten mangsa malih.'],
     discussion: ['Mangga rembagan {seconds} detik. Kinten-kinten sinten srigalanipun?', 'Wekdalipun {seconds} detik. Ingkang gadhah panyana, mangga matur.'],
     warning: ['Kantun {seconds} detik.', '{seconds} detik malih. Menawi badhe matur, mangga sapunika.'],
+    quiet: ['Kantun {seconds} detik. Menit kapisan nembe wonten {count}, mangga menawi badhe matur.'],
     vote: ['Sapunika milih. Mangga wonten ing DM, wekdalipun {seconds} detik.', 'Mangga milih sinten ingkang dipunobong wonten ing DM, {seconds} detik.'],
     voted: ['{voter} milih {target}.', '{voter} nyujanani {target}.', '{voter} milih {target}. Mangga {target}, kadospundi?'],
     votedNobody: ['{voter} boten milih sinten-sinten.', '{voter} mendel rumiyin, boten milih.'],
     changedVote: ['{voter} gantos milih {target}.', '{voter} boten sios, sapunika milih {target}.'],
     changedToNobody: ['{voter} boten sios milih.'],
-    burnedVillage: ['{name} sampun dipunobong, jebulipun {role}. Klentu, nyuwun pangapunten.', 'Ingkang dipunobong {name}, jebulipun {role}. Mugi-mugi benjing boten klentu malih.'],
+    burnedVillage: ['{name} sampun dipunobong, jebulipun {role}. Klentu, nyuwun pangapunten.', 'Ingkang dipunobong {name}, jebulipun {role}.'],
+    burnedVillageAgain: ['{name} jebulipun {role}. Klentu malih, nyuwun pangapunten.'],
+    burnedVillageFedUp: ['{name} jebulipun {role}. Sampun {count} tiyang boten lepat ingkang dipunobong, mangga dipunpenggalih rumiyin.'],
     burnedWolf: ['Leres, {name} pancen Werewolf.', '{name} dipunobong lan pancen Werewolf. Sae sanget.'],
-    nobodyBurned: ['Dereng sarujuk, dados boten wonten ingkang dipunobong.', 'Dinten punika boten wonten ingkang dipunobong.'],
+    tie: ['Asilipun sami, dados boten wonten ingkang dipunobong.'],
+    tieAgain: ['Asilipun sami malih, dados boten wonten ingkang dipunobong.'],
+    choseNobody: ['Dinten punika desa milih boten ngobong sinten-sinten.'],
+    noVotes: ['Boten wonten ingkang milih, dados boten wonten ingkang dipunobong.'],
     removed: ['{name} kaping kalih boten milih, dados kula wedalaken. Jebulipun {role}.', '{name} ketingalipun nembe repot, dados kula wedalaken rumiyin. Jebulipun {role}.'],
     villageWins: ['Srigalanipun sampun telas, desa menang. Ndherek bingah!', 'Desa menang. Matur nuwun sampun dolanan sesarengan.'],
+    villageWinsClean: ['Desa menang tanpa klentu ngobong. Sae sanget!'],
+    villageWinsAfterBurning: ['Desa menang, sanadyan sampun ngobong {count} tiyang ingkang boten lepat. Ndherek bingah!'],
+    villageWinsAfterNoBurns: ['Desa menang, sanadyan kaping {count} milih boten wonten asilipun. Ndherek bingah!'],
     wolvesWin: ['Srigalanipun ingkang menang. Matur nuwun sampun dolanan sesarengan.', 'Srigalanipun menang, pinter sanget anggenipun ethok-ethok.'],
-    abandoned: ['Sampun sami kondur, dados boten wonten ingkang menang.']
+    wolvesWinHelped: ['Srigalanipun menang, sasampunipun {count} tiyang ingkang boten lepat dipunobong.'],
+    wolvesWinHungry: ['Srigalanipun menang, sanadyan {count} dalu boten pikantuk mangsa.'],
+    abandoned: ['Sampun boten wonten ingkang dolanan, dados boten wonten ingkang menang.']
   },
   eaten: ['Nyuwun pangapunten, wau dalu panjenengan dipunmangsa srigala. Mangga mirsani kemawon.', 'Wau dalu panjenengan dipunmangsa srigala. Matur nuwun sampun tumut.'],
   dms: {
     pack: 'Kanca srigala panjenengan inggih punika {names}.',
     wolfPicked: '{name} kepengin mangsa {target}.',
-    wolvesSplit: 'Panjenengan sedaya dereng sepakat, dados kula pilihaken {target}.',
+    wolvesSplit: 'Pilihanipun beda-beda, dados kula pilihaken {target}.',
     seerWolf: '{target} punika Werewolf.',
     seerOther: '{target} punika {role}.'
   },
@@ -58,7 +80,7 @@ export const polite: Texts = {
     reminder: 'Kantun {time} kangge tumut. Nembe {count} pemain, minimal {min}. Kintun /extend menawi betah wekdal tambahan.',
     reminderReady: 'Kantun {time} kangge tumut. Sampun wonten {count} pemain, dados dolananipun badhe dipunwiwiti.',
     extended: 'Inggih, kula tambahi 30 detik.',
-    hostChanged: 'Sapunika {name} ingkang dados host.',
+    hostChanged: 'Host-ipun medal, dados sapunika {name} ingkang dados host.',
     started: 'Pendaftaran sampun dipuntutup lan dolananipun sampun dipunwiwiti.',
     closed: {
       cancelled: 'Dolananipun boten sios amargi dipunbatalaken dening host.',
@@ -129,7 +151,7 @@ export const polite: Texts = {
   },
   settings: {
     current: 'Wonten ing grup punika kula alus lan ngginakaken basa Jawi. Admin saged ngewahi nalika boten wonten dolanan.',
-    rude: 'Kasar',
+    rude: 'Kasar lucu',
     polite: 'Alus',
     adminOnly: 'Namung admin grup punika ingkang saged ngewahi.',
     locked: 'Mangga dipunrampungaken rumiyin dolananipun, saksampunipun nembe saged dipunewahi.'

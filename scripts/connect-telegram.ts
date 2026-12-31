@@ -14,7 +14,7 @@ const inGroups = [
   ['startgame', 'Start now (host only)', 'Mulai sekarang (khusus host)'],
   ['leave', 'Leave the room before the match starts', 'Keluar sebelum permainan dimulai'],
   ['cancel', 'Close the room (host only)', 'Batalkan permainan (khusus host)'],
-  ['settings', 'Change my language, or make me rude or polite (admins only)', 'Ganti bahasa saya, atau buat saya kasar atau sopan (khusus admin)'],
+  ['settings', 'Change my language, or make me funny rude or polite (admins only)', 'Ganti bahasa saya, atau buat saya kasar lucu atau sopan (khusus admin)'],
   ['guide', 'See what each role does', 'Lihat penjelasan setiap role'],
   ['rules', 'Read the short rules', 'Baca aturan singkatnya']
 ] as const

@@ -1,48 +1,68 @@
 import type { Texts } from '../texts'
 
-// Bahasa Indonesia, gua and lo. It has its own jokes and is not a translation of the English lines, so do not "sync" them. No colons in the middle of a sentence. Swear and roast how people play. Never mock who they are (race, religion, gender, sexuality, disability), so no lonte, banci or monyet. Keep genital words rare.
+// Bahasa Indonesia the way someone from Ngawi talks (walah, amboi, alamak, ndak, toh, and now and then loh ya), with aku, kamu and kalian.
+// It has its own lines and is not a translation of the English ones, so do not "sync" them. No colons in the middle of a sentence.
+// The Ngawi way of talking is often not rude by itself, so the insults have to come from the line. Funny rude, like a friend who is running out of patience with how people play. React to what happened and do not add a joke on top. Mild words are fine, real swear words are not. Only insult people for something they just did, never for joining, getting a role or asking for help. Never mock who they are (race, religion, gender, sexuality, disability).
 export const rude: Texts = {
-  words: { and: 'dan', seconds: '{count} detik', minute: '1 menit', minutes: '{count} menit' },
+  words: { and: 'dan', seconds: '{count} detik', minute: '1 menit', minutes: '{count} menit', message: '1 chat', messages: '{count} chat' },
   roleIntro: {
-    villager: 'Lo Villager. Malem lo gak bisa ngapa-ngapain, jadi pas diskusi jangan diem doang kayak orang bego.',
-    werewolf: 'Lo Werewolf. Makanin orang, ngibul, dan jangan sampe ketauan, bego.',
-    seer: 'Lo Seer. Tiap malem lo bisa liat role satu orang. Jangan keburu mampus sebelum cerita ke yang lain.',
-    doctor: 'Lo Doctor. Tiap malem lo jagain satu orang, dan gak boleh orang yang sama dua malem berturut-turut, dasar males.'
+    villager: 'Kamu cuma Villager. Malem ndak bisa apa-apa, jadi pas diskusi jangan diem aja.',
+    werewolf: 'Amboi, kamu Werewolf. Tiap malem makan orang, siangnya ngibul, dan awas kalo sampe ketauan.',
+    seer: 'Kamu Seer. Tiap malem bisa liat role satu orang. Kalo udah tau ya cerita, jangan keburu mampus.',
+    doctor: 'Kamu Doctor. Tiap malem jagain satu orang, tapi ndak boleh orang yang sama dua malem berturut-turut.'
   },
   lines: {
     started: [
-      'Match mulai sekarang, yang main {count} orang. Baca dulu role lo di DM sebelum nanya-nanya ke gua, kampret.',
-      'Match mulai sekarang dan {count} orang ikut. Cek role lo di DM terus mulai ngibulin satu sama lain.'
+      'Mulai juga akhirnya. Yang main {count} orang. Role-nya di DM, dibaca dulu loh ya, jangan dikit-dikit nanya aku.',
+      '{count} orang ikut, kita mulai. Cek role di DM, abis itu ngibul sana, kalian kan jago.'
     ],
-    night: ['Malam {round}. Tidur lo semua, jangan bacot. Yang punya kerjaan, kerjain di DM.', 'Malam {round}. Pada tidur sana, anjir. Yang ada tugas cek DM.'],
+    night: ['Malam {round}. Tidur sana, jangan bacot. Yang ada tugas cek DM.', 'Malam {round}. Yang ndak ada kerjaan merem aja. Yang ada kerjaan, kerjain di DM.'],
     killed: [
-      'Turut berduka buat {name}, semalem jadi santapan serigala. Ternyata {role}, anjir.',
-      'Pagi, kampret. {name} gak bakal bales chat lagi, semalem dimakan serigala. Ternyata {role}.',
-      'Serigala makan {name} yang ternyata {role}. Gak ada yang denger soalnya lo semua tidur kayak kebo.'
+      'Alamak, {name} mampus dimakan serigala. Ternyata {role}.',
+      'Pagi semua. {name} udah ndak ada, dimakan serigala. Ternyata {role}.',
+      'Walah, {name} jadi sarapan serigala. Padahal {role}, sialan.'
     ],
-    saved: ['Serigala udah mau makan orang, tapi diusir sama Doctor. Gak ada yang mati.', 'Harusnya semalem ada yang mampus. Bilang makasih ke Doctor, hoki banget lo pada, kampret.'],
-    nobodyKilled: ['Semalem gak ada yang mati. Woy serigala, lo ngapain aja, sialan?', 'Lah, masih lengkap semua? Serigalanya lagi diet apa gimana?'],
-    discussion: ['Buruan ngomong. Lo punya {seconds} detik buat nyari siapa yang ngibul.', 'Silakan bacot {seconds} detik. Ada kampret yang lagi ngibul di sini, cari sampe ketemu.'],
-    warning: ['Sisa {seconds} detik. Kalo tau sesuatu ya ngomong, bego.', 'Sisa {seconds} detik dan grupnya malah sepi kayak kuburan.'],
-    vote: ['Waktunya bakar orang. Vote di DM, lo punya {seconds} detik.', 'Udah jangan bacot, vote sana di DM. Lo punya {seconds} detik.'],
-    voted: ['{voter} vote {target}.', '{voter} yakin banget {target} biang keroknya.', '{voter} vote {target}, suruh ngomong tuh orangnya.'],
-    votedNobody: ['{voter} gak vote siapa-siapa, cupu banget anjir.', '{voter} gak milih siapa-siapa, maunya main aman.'],
-    changedVote: ['{voter} pindah ke {target}, mencurigakan banget anjir.', '{voter} ganti jadi {target}. Plin-plan amat lo, kampret.'],
-    changedToNobody: ['{voter} batal vote, nyalinya ilang.'],
-    burnedVillage: ['Selamat, lo semua baru aja bakar {name} yang ternyata {role}.', '{name} itu {role} dan tetep aja lo bakar, dasar bego.'],
-    burnedWolf: ['Lo bakar {name} dan ternyata dia beneran Werewolf. Anjir, bisa juga lo pada.', '{name} ternyata Werewolf. Tumben otak lo pada jalan.'],
-    nobodyBurned: ['Gak ada yang dibakar. Capek-capek bacot gak ada hasilnya.', 'Gak ada yang dibakar. Rapat RT aja lebih ada hasilnya.'],
-    removed: ['{name} gua tendang gara-gara gak main. Dia {role}.', '{name} dua kali gak vote, ngilang ke mana tuh si kampret. Gua keluarin, dan dia {role}.'],
-    villageWins: ['Desa menang, serigalanya abis. Screenshot dulu, jarang-jarang lo pinter gini.', 'Desa menang. Lama banget sih, anjir.'],
-    wolvesWin: ['Serigala menang. Dari awal lo dikibulin dan percaya aja, bego.', 'Serigala menang. Temen sendiri malah lo bakarin, pinter banget.', 'Serigala menang. Kok bisa gak ada yang sadar sama kampret-kampret ini?'],
-    abandoned: ['Pada cabut semua, gak ada yang menang. Yang ngajak main tadi siapa sih, kampret?']
+    saved: ['Serigalanya udah dateng, tapi diusir Doctor. Ndak jadi ada yang mampus.', 'Amboi, semalem ndak ada yang mampus. Hoki doang itu, bilang makasih sana sama Doctor.'],
+    savedAgain: ['Serigalanya gagal lagi loh ya, diusir Doctor. Payah.', 'Gagal lagi serigalanya, kali ini gara-gara Doctor. Cupu amat.'],
+    nobodyKilled: ['Semalem ndak ada yang mati. Lha serigalanya ngapain aja, ndak becus.'],
+    everyoneAlive: ['Walah, kok masih lengkap semua? Serigalanya ndak guna.'],
+    nobodyKilledAgain: ['Serigalanya ndak makan lagi. Niat main ndak sih, sialan?', 'Alamak, ndak ada yang dimakan lagi. Serigala kok bego.'],
+    discussion: ['Ayo, siapa serigalanya? Waktunya {seconds} detik, otaknya dipake.', 'Silakan bacot {seconds} detik. Ada yang ngibul di sini, cari sampe ketemu.'],
+    warning: ['Sisa {seconds} detik. Yang mau nuduh buruan, jangan cupu.', 'Tinggal {seconds} detik. Kalo tau sesuatu ya ngomong, jangan planga-plongo.'],
+    quiet: ['Sisa {seconds} detik. Semenit pertama cuma {count}, ini pada main apa tidur?', 'Alamak, semenit pertama cuma {count}. Punya mulut dipake toh, sisa {seconds} detik.'],
+    vote: ['Waktunya bakar orang. Vote di DM, {seconds} detik, jangan lelet.', 'Udah, vote sana di DM. Waktunya {seconds} detik, jangan kebanyakan mikir.'],
+    voted: ['{voter} vote {target}.', '{voter} nuduh {target}.', '{voter} yakin banget {target} biang keroknya.', 'Amboi, {voter} vote {target}.', '{voter} nuduh {target}. Ayo jawab, jangan kabur.'],
+    votedNobody: ['{voter} ndak milih siapa-siapa. Cupu amat.', '{voter} ndak milih siapa-siapa. Terus ngapain ikut main?'],
+    changedVote: ['Walah, {voter} pindah ke {target}. Plin-plan amat, kampret.', '{voter} ganti jadi {target}. Yang bener yang mana toh?'],
+    changedToNobody: ['{voter} batal vote. Dasar cupu.'],
+    burnedVillage: ['Walah, {name} ternyata {role} loh ya. Matanya dipake toh.', 'Alamak, {name} itu {role}. Bego amat kalian.'],
+    burnedVillageAgain: ['{name} itu {role}. Salah lagi, detektif abal-abal emang.', 'Alamak, {name} ternyata {role}. Kalian ini bisa main ndak sih?'],
+    burnedVillageFedUp: [
+      '{name} juga {role}. Udah {count} orang ndak salah kalian bakar, begonya kok ndak abis-abis.',
+      'Walah, {name} {role} juga. Sak karepmu lah, capek aku sama orang bego.'
+    ],
+    burnedWolf: ['Amboi, {name} beneran Werewolf. Tumben otaknya jalan.', 'Nah, {name} ternyata Werewolf. Ada gunanya juga kalian.'],
+    tie: ['Seri, jadi ndak ada yang dibakar. Payah.', 'Malah seri. Ndak ada yang dibakar, ndak guna.'],
+    tieAgain: ['Seri lagi. Milih satu orang aja ndak becus.', 'Alamak, seri lagi. Mau sampe kapan ini, lelet amat.'],
+    choseNobody: ['Kalian milih ndak bakar siapa-siapa. Cupu, serigalanya seneng itu.'],
+    noVotes: ['Walah, ndak ada yang vote satu pun. Aku main sendiri ini, sialan?'],
+    removed: ['{name} dua kali ndak vote, ndak guna, jadi aku tendang. Dia {role}.', '{name} dua kali ndak vote. Aku tendang aja si kampret, ternyata {role}.'],
+    villageWins: ['Desa menang, serigalanya abis. Orang bego bisa menang juga ternyata.', 'Amboi, desa menang loh ya. Hoki doang itu.'],
+    villageWinsClean: ['Desa menang dan ndak salah bakar sekali pun. Amboi, kirain bego semua.'],
+    villageWinsAfterBurning: ['Desa menang loh ya, tapi udah bakar {count} orang ndak salah. Menang kok malu-maluin.'],
+    villageWinsAfterNoBurns: ['Desa menang juga akhirnya, padahal {count} kali vote ndak ada hasilnya. Lelet amat.'],
+    wolvesWin: ['Serigala menang. Alamak, dikibulin kok ya percaya aja, bego.', 'Walah, serigalanya yang menang. Payah kalian, ndak becus.'],
+    wolvesWinHelped: ['Serigala menang. Lha wong {count} orang ndak salah malah kalian bakar sendiri, bego.'],
+    wolvesWinHungry: ['Amboi, serigala cupu gini kok menang, padahal {count} malem ndak dapet mangsa.'],
+    abandoned: ['Ndak ada yang main lagi, jadi ndak ada yang menang. Kalo ndak niat ya jangan ngajak, kampret.']
   },
-  eaten: ['Lo dimakan serigala. Udah, jadi penonton aja.', 'Semalem lo dimakan. Rasain lo, kampret.'],
+  blame: ['Yang pertama vote {voter}, salahin aja dia.', 'Nah loh, {voter} tuh yang pertama vote.'],
+  eaten: ['Walah, mampus kamu dimakan serigala. Udah, nonton aja.', 'Alamak, semalem kamu dimakan serigala. Rasain.'],
   dms: {
-    pack: 'Temen serigala lo {names}.',
+    pack: 'Temen serigalamu {names}.',
     wolfPicked: '{name} mau makan {target}.',
-    wolvesSplit: 'Lo pada gak bisa sepakat, bego, jadi gua pilihin {target}.',
-    seerWolf: '{target} itu Werewolf, kampret.',
+    wolvesSplit: 'Pilihan kalian beda-beda, payah. Udah, aku pilihin {target}.',
+    seerWolf: 'Alamak, {target} itu Werewolf, sialan.',
     seerOther: '{target} cuma {role}.'
   },
   prompts: {
@@ -50,57 +70,57 @@ export const rude: Texts = {
     seer: 'Mau liat role siapa?',
     doctor: 'Mau jagain siapa?',
     vote: 'Mau bakar siapa?',
-    protectedLastNight: 'Semalem lo udah jagain {name}, pilih yang lain.',
-    nobody: 'Gak ada'
+    protectedLastNight: 'Semalem kamu udah jagain {name}, pilih yang lain.',
+    nobody: 'Ndak ada'
   },
   lobby: {
-    open: 'Game baru. Pencet Gabung, buka DM gua, terus pencet Start. Lo punya 2 menit, dan gua butuh {min} sampe {max} orang.',
+    open: 'Ayo main Werewolf. Pencet Gabung, buka DM-ku, terus pencet Start. Aku tunggu 2 menit, butuhnya {min} sampe {max} orang.',
     join: 'Gabung',
-    joined: 'Lo udah masuk. Tinggal nunggu kampret-kampret yang lain.',
-    openDm: '{name}, gua belum bisa DM lo. Pencet Start dulu di DM gua, terus coba /newgame lagi.',
+    joined: 'Udah, kamu masuk. Tinggal nunggu yang lain, lama amat.',
+    openDm: '{name}, aku ndak bisa DM kamu. Pencet Start dulu di DM-ku, terus coba /newgame lagi.',
     openDmButton: 'Buka DM',
-    hosting: 'Lo jadi host di {group}. Kalo orangnya udah cukup, ketik /startgame di sana.',
-    busy: 'Di sini udah ada game, sialan. Kelarin dulu yang itu.',
-    none: 'Gak ada game di sini. Ketik /newgame dulu.',
-    reminder: 'Sisa {time} buat gabung. Baru {count} orang, gua butuh minimal {min}. Pake /extend kalo temen lo pada lelet.',
-    reminderReady: 'Sisa {time} buat gabung. Udah {count} orang, jadi gas main.',
-    extended: 'Ya udah, gua tambahin 30 detik. Suruh temen lo buruan, kampret.',
-    hostChanged: 'Sekarang {name} yang jadi host, semoga kuat ngurusin lo semua.',
-    started: 'Udah telat kalo mau gabung, match udah mulai.',
+    hosting: 'Kamu host-nya di {group}. Kalo orangnya udah cukup, ketik /startgame di sana.',
+    busy: 'Di sini masih ada yang main, sialan. Kelarin dulu yang itu.',
+    none: 'Ndak ada yang main. Ketik /newgame dulu.',
+    reminder: 'Sisa {time} buat gabung. Baru {count} orang, padahal minimal {min}. Kalo temenmu lelet, pake /extend.',
+    reminderReady: 'Sisa {time} buat gabung. Udah {count} orang, bentar lagi mulai.',
+    extended: 'Walah, ya udah, aku tambahin 30 detik. Temenmu lelet amat.',
+    hostChanged: 'Host-nya keluar, jadi sekarang {name} yang jadi host.',
+    started: 'Udah aku tutup, telat.',
     closed: {
-      cancelled: 'Match gak jadi soalnya host-nya cupu.',
-      'not-enough-players': 'Match gak jadi. Yang masuk cuma {count} orang, padahal gua butuh minimal {min}. Cari temen lagi terus ketik /newgame.',
-      empty: 'Match gak jadi soalnya semua cabut, sialan.'
+      cancelled: 'Ndak jadi main, host-nya cupu.',
+      'not-enough-players': 'Ndak jadi main. Yang masuk cuma {count} orang, padahal minimal {min}. Cari temen dulu, terus /newgame lagi.',
+      empty: 'Alamak, kok kabur semua? Ndak jadi main, dasar cupu.'
     }
   },
   errors: {
-    'wrong-phase': 'Sekarang gak bisa, bego.',
-    stale: 'Telat, rondenya udah lewat.',
-    'already-joined': 'Lo udah masuk, bego.',
-    'not-joined': 'Lo gak ikut game ini.',
-    'not-host': 'Cuma host yang bisa.',
-    'not-enough-players': 'Minimal 4 orang. Bisa ngitung gak sih lo?',
-    'max-extended': 'Maksimal 5 menit. Seret temen lo ke sini, jangan gangguin gua.',
-    'extended-too-soon': 'Baru juga ditambahin 30 detik, sabar kek, sialan.',
-    dead: 'Lo udah mampus, jangan pencet-pencet, sempak.',
-    'no-night-action': 'Malem lo gak ada kerjaan, tidur sana.',
-    'invalid-target': 'Yang itu gak bisa dipilih.',
-    'same-protection': 'Semalem udah lo jagain. Pilih yang lain.'
+    'wrong-phase': 'Sekarang ndak bisa, sabar kenapa sih.',
+    stale: 'Telat, udah lewat. Lelet sih.',
+    'already-joined': 'Walah, kamu itu udah masuk, bego.',
+    'not-joined': 'Kamu ndak ikut main kok.',
+    'not-host': 'Bukan host kok ngatur.',
+    'not-enough-players': 'Orangnya kurang, minimal 4. Bisa ngitung ndak?',
+    'max-extended': 'Udah mentok 5 menit. Seret temenmu ke sini, jangan gangguin aku.',
+    'extended-too-soon': 'Baru aja ditambahin, jangan ngelunjak.',
+    dead: 'Udah mampus kok masih ikut-ikutan.',
+    'no-night-action': 'Kamu ndak ada kerjaan, tidur sana.',
+    'invalid-target': 'Yang itu ndak bisa dipilih.',
+    'same-protection': 'Semalem udah yang itu, sekarang yang lain.'
   },
   rules: [
     'Tiap malem serigala makan satu orang. Tiap siang desa bakar satu orang.',
     '',
     'Seer bisa tau role satu orang tiap malem.',
-    'Doctor jagain satu orang tiap malem, gak boleh orang yang sama dua malem berturut-turut.',
-    'Villager gak bisa apa-apa. Kerjaannya bacot doang dan biasanya salah.',
+    'Doctor jagain satu orang tiap malem, ndak boleh orang yang sama dua malem berturut-turut.',
+    'Villager ndak bisa apa-apa, kerjaannya bacot aja.',
     '',
-    'Desa menang kalo semua serigala mampus. Serigala menang kalo jumlahnya udah setengah dari yang masih idup.',
-    'Dua kali berturut-turut gak vote, gua tendang.'
+    'Desa menang kalo semua serigala mati. Serigala menang kalo jumlahnya udah setengah dari yang masih hidup.',
+    'Dua kali berturut-turut ndak vote, aku tendang.'
   ].join('\n'),
   guide: {
-    menu: 'Pilih role-nya, nanti gua jelasin itu ngapain, bego.',
+    menu: 'Mau tau role yang mana? Dibaca, abis ini jangan nanya lagi.',
     back: 'Balik ke daftar role',
-    villagerAmount: 'Kalo gak dapet role lain, berarti lo Villager. Kebanyakan dari lo pasti dapet ini.',
+    villagerAmount: 'Kalo ndak dapet role lain, ya berarti kamu Villager.',
     amounts: {
       always: 'Tiap match ada {amount} {role}.',
       fromPlayers: '{role} baru ada kalo yang main minimal {players} orang.',
@@ -109,36 +129,36 @@ export const rude: Texts = {
     },
     roles: {
       villager: [
-        'Lo di pihak desa dan gak punya kekuatan apa-apa.',
-        'Malem lo gak ngapa-ngapain, tidur aja, kampret.',
+        'Kamu di pihak desa dan ndak punya kekuatan apa-apa.',
+        'Malem ya tidur aja.',
         '',
-        'Siangnya lo ngomong sama vote. Jangan diem doang kayak patung, bego. Liat siapa yang nuduh tanpa bukti dan siapa yang belain orang yang sama terus. Kalo ada yang mati, role-nya ketauan, jadi scroll ke atas dan cek dia ngomong apa sama siapa yang vote dia.'
+        'Siangnya ikut ngomong sama vote, jangan diem aja. Liat siapa yang nuduh tanpa bukti dan siapa yang belain orang yang sama terus. Kalo ada yang mati, role-nya ketauan, jadi scroll ke atas dan cek dia ngomong apa sama siapa yang vote dia.'
       ].join('\n'),
       werewolf: [
-        'Lo serigala. Lo makanin orang terus ngibulin temen lo sendiri.',
-        'Tiap malem lo sama serigala lain milih siapa yang mampus.',
+        'Kamu serigala. Malem makan orang, siangnya pura-pura jadi orang baik.',
+        'Tiap malem kamu sama serigala lain milih siapa yang dimakan.',
         '',
-        'Lo tau siapa aja serigalanya, jadi jangan sampe mereka mati gara-gara mulut lo. Kalo gak sepakat mau makan siapa, yang paling banyak dipilih yang mati, dan kalo seri gua pilih acak. Siangnya pura-pura sedih aja dan bikin orang gak bersalah dibakar. Lo menang kalo setengah dari yang masih idup itu serigala.'
+        'Kamu tau siapa aja serigalanya, jadi jangan sampe keceplosan. Kalo pilihannya beda-beda, yang paling banyak dipilih yang dimakan, dan kalo seri aku pilih acak. Kamu menang kalo setengah dari yang masih hidup itu serigala.'
       ].join('\n'),
       seer: [
-        'Lo di pihak desa, dan lo bisa tau role orang.',
-        'Tiap malem lo pilih satu orang, paginya gua kasih tau role dia.',
+        'Kamu di pihak desa, dan kamu bisa tau role orang.',
+        'Tiap malem pilih satu orang, paginya aku kasih tau role-nya.',
         '',
-        'Kalo nemu serigala, bilang ke yang lain sebelum lo mampus, kampret. Role lo ketauan pas lo mati, jadi mereka bakal tau lo gak ngibul. Tapi jangan teriak-teriak dari hari pertama, nanti malemnya lo yang dimakan.'
+        'Kalo nemu serigala ya bilang, jangan sampe kamu mati duluan. Role-mu ketauan pas kamu mati, jadi mereka bakal tau kamu ndak ngibul. Tapi kalo ngomongnya buru-buru, siap-siap aja malemnya dimakan.'
       ].join('\n'),
       doctor: [
-        'Lo di pihak desa, dan lo yang bikin orang-orang bego ini tetep idup.',
-        'Tiap malem lo pilih satu orang. Kalo serigala nyerang dia, gak ada yang mati.',
+        'Kamu di pihak desa. Kerjaanmu jagain orang biar ndak dimakan.',
+        'Tiap malem pilih satu orang. Kalo serigala nyerang dia, ndak ada yang mati.',
         '',
-        'Lo boleh jagain diri sendiri, tapi gak boleh orang yang sama dua malem berturut-turut. Tebak siapa yang mau dimakan serigala. Biasanya yang udah tau siapa mereka, jadi kayaknya bukan lo.'
+        'Jagain diri sendiri boleh, tapi ndak boleh orang yang sama dua malem berturut-turut. Tebak aja siapa yang diincer serigala. Biasanya yang udah tau siapa mereka.'
       ].join('\n')
     }
   },
   settings: {
-    current: 'Gua emang gini ngomongnya, jadi jangan ngadu ke emak lo. Admin bisa ganti di sini, asal lagi gak ada yang main.',
-    rude: 'Kasar',
+    current: 'Aku emang gini ngomongnya, jangan baperan. Admin boleh ganti, tapi tunggu yang main selesai dulu.',
+    rude: 'Kasar lucu',
     polite: 'Sopan',
-    adminOnly: 'Emang lo siapa? Yang bisa ganti cuma admin.',
-    locked: 'Kelarin dulu game-nya, sempak, baru bisa diganti.'
+    adminOnly: 'Bukan admin kok ngatur.',
+    locked: 'Masih main kok mau diganti. Kelarin dulu.'
   }
 }

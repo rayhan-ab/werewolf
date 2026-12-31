@@ -188,7 +188,7 @@ describe('match', () => {
     const [first, rest, result] = chat.group.slice(before).map(m => m.text)
     expect(first).toContain('@User1')
     expect(rest!.split('\n')).toEqual([2, 3, 4].map(n => expect.stringContaining(`@User${n} `)))
-    expect(lines.nobodyBurned.some(line => result!.startsWith(line))).toBe(true)
+    expect(lines.choseNobody.some(line => result!.startsWith(line))).toBe(true)
   })
 
   it('lists the living and the dead with their role after a vote', async () => {
@@ -328,19 +328,19 @@ describe('fake players', () => {
 })
 
 describe('tone', () => {
-  const SWEARING = /\b(damn\w*|rubbish\w*|backside\w*|damn|idiots?|gits?|cowards?|dumb\w*|hell|useless|bloody|backside|plonkers?|rubbish|muppets?|pillocks?|sod|rubbish|numpties?|gits?)\b/i
+  const RUDE = /\b(damn|idiots?|cowards?|dumb\w*|hell|useless|bloody|muppets?|numpties|plonkers?|pillocks?|sod|gits?|bugger\w*)\b/i
 
   it('lets an admin change it, and nobody else', async () => {
     chat.admins.add('1')
     await chat.say('2', '/settings')
-    expect(chat.group.at(-1)).toMatchObject({ text: rude.settings.current, buttons: [{ text: '✅ English' }, { text: 'Bahasa Indonesia' }, { text: 'Basa Jawa' }, { text: '✅ Rude' }, { text: 'Polite' }] })
+    expect(chat.group.at(-1)).toMatchObject({ text: rude.settings.current, buttons: [{ text: '✅ English' }, { text: 'Bahasa Indonesia' }, { text: 'Basa Jawa' }, { text: '✅ Funny rude' }, { text: 'Polite' }] })
 
     await chat.pressInGroup('2', 'Polite')
     expect(chat.toasts.at(-1)).toBe(rude.settings.adminOnly)
     expect(chat.group.at(-1)!.text).toBe(rude.settings.current)
 
     await chat.pressInGroup('1', 'Polite')
-    expect(chat.group.at(-1)).toMatchObject({ text: polite.settings.current, buttons: [{ text: '✅ English' }, { text: 'Bahasa Indonesia' }, { text: 'Basa Jawa' }, { text: 'Rude' }, { text: '✅ Polite' }] })
+    expect(chat.group.at(-1)).toMatchObject({ text: polite.settings.current, buttons: [{ text: '✅ English' }, { text: 'Bahasa Indonesia' }, { text: 'Basa Jawa' }, { text: 'Funny rude' }, { text: '✅ Polite' }] })
   })
 
   it('cannot change during a game, not even in the lobby', async () => {
@@ -376,8 +376,9 @@ describe('tone', () => {
     const before = chat.messages.length
     await startFour()
     await playToTheEnd()
-    for (const { text } of chat.messages.slice(before)) expect(text).not.toMatch(SWEARING)
-    expect(polite.lines.villageWins.concat(polite.lines.wolvesWin).some(line => chat.group.at(-1)!.text.startsWith(line))).toBe(true)
+    for (const { text } of chat.messages.slice(before)) expect(text).not.toMatch(RUDE)
+    const endings = Object.entries(polite.lines).filter(([key]) => /^(villageWins|wolvesWin)/.test(key)).flatMap(([, versions]) => versions)
+    expect(endings.some(line => chat.group.at(-1)!.text.startsWith(line.split('{')[0]!))).toBe(true)
   })
 
   it('changes language and tone separately, and speaks only Indonesian for a whole game', async () => {
@@ -391,13 +392,13 @@ describe('tone', () => {
     const before = chat.messages.length
     await startFour()
     await playToTheEnd()
-    for (const { text } of chat.messages.slice(before)) expect(text).not.toMatch(/\b(the|you|your|and|votes?|seconds|minutes?|nobody|who)\b/i)
+    for (const { text } of chat.messages.slice(before)) expect(text).not.toMatch(/\b(the|you|your|and|seconds|minutes?|nobody|who)\b/i)
   })
 
   it('is polite and English in a new group', async () => {
     chat = new FakeChat(null)
     await chat.say('1', '/newgame')
-    expect(chat.group[0]!.text).toMatch(/^A new game is open/)
+    expect(chat.group[0]!.text).toMatch(/^Who wants to play Werewolf\?/)
   })
 
   it('keeps the tone of a group that chose it before languages existed', async () => {

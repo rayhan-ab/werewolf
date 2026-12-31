@@ -1,105 +1,120 @@
 import type { Texts } from '../texts'
 
-// British English. No colons in the middle of a sentence. Friendly and plain, without swearing or insults.
+// British English. Casual, like a friend running the game, but never an insult. No colons in the middle of a sentence.
 export const polite: Texts = {
-  words: { and: 'and', seconds: '{count} seconds', minute: '1 minute', minutes: '{count} minutes' },
+  words: { and: 'and', seconds: '{count} seconds', minute: '1 minute', minutes: '{count} minutes', message: '1 message', messages: '{count} messages' },
   roleIntro: {
-    villager: "You're a Villager. You don't have a special power, but you can still talk and vote.",
-    werewolf: "You're a Werewolf. Pick someone to eat each night, and try not to get caught.",
-    seer: "You're the Seer. Every night you can find out one person's role.",
-    doctor: "You're the Doctor. Every night you can protect one person, but not the same one twice in a row."
+    villager: "You're a Villager. Nothing to do at night, but you can talk and vote during the day, so join in.",
+    werewolf: "You're a Werewolf. Pick someone to eat every night and act normal during the day.",
+    seer: "You're the Seer. Every night you get to find out one person's role.",
+    doctor: "You're the Doctor. Every night you can protect one person, just not the same one twice in a row."
   },
   lines: {
-    started: [
-      'The match starts now with {count} players. Please check your role in the DM.',
-      'The match starts now and {count} of you are in. Your role is in the DM. Have fun!'
-    ],
+    started: ["Right, we're starting with {count} players. Your role is in the DM.", '{count} of you are in, so here we go. Check your DM for your role.'],
     night: [
-      'Night {round}. Time to sleep, everyone. If you have something to do, please do it in the DM.',
-      "It's night {round}. Good night, and please check your DM if your role does something at night."
+      'Night {round}. Off to bed, everyone. If your role does something at night, check your DM.',
+      "Night {round}. Sleep well, and have a look at your DM if you've got something to do."
     ],
-    killed: ["Good morning. I'm terribly sorry, but {name} was eaten last night. They were a {role}.", "{name} didn't survive the night. They were a {role}.", 'The wolves ate {name} who was a {role}.'],
-    saved: ['The wolves attacked someone last night, but the Doctor saved them. Nobody died.', 'Nobody died last night, thanks to the Doctor.'],
-    nobodyKilled: ['Good morning. Nobody died last night.', "Everyone's still here. The wolves didn't eat anyone last night."],
-    discussion: ['You have {seconds} seconds to talk. Who do you think it is?', 'You have {seconds} seconds to discuss. If you noticed something, please share it.'],
-    warning: ['{seconds} seconds left to talk.', '{seconds} seconds left. Please say it now if you know something.'],
-    vote: ['Time to vote. You have {seconds} seconds to pick someone in the DM.', 'Please vote in the DM. You have {seconds} seconds.'],
-    voted: ['{voter} votes for {target}.', '{voter} thinks it could be {target}.', "{voter} votes for {target}. Let's hear what they have to say."],
+    killed: [
+      'Morning. The wolves ate {name} last night. They were a {role}.',
+      "{name} didn't make it through the night. They were a {role}.",
+      'Oh no, {name} got eaten. They were a {role}.'
+    ],
+    saved: ['The wolves went for someone last night, but the Doctor got there first. Nobody died.', 'Nobody died last night, and you can thank the Doctor for that.'],
+    savedAgain: ['The wolves missed out again, and this time it was the Doctor who stopped them.'],
+    nobodyKilled: ['Morning. Nobody died last night.', "Looks like the wolves weren't hungry, because nobody died last night."],
+    everyoneAlive: ["Morning, everyone's still here. The wolves didn't eat anyone."],
+    nobodyKilledAgain: ["The wolves didn't eat anyone again, so nobody died."],
+    discussion: ["You've got {seconds} seconds to talk. Who do you reckon it is?", 'You have {seconds} seconds to talk it over. If something felt off, say so.'],
+    warning: ['{seconds} seconds left to talk.', "{seconds} seconds left, so if you know something, now's the time."],
+    quiet: ['{seconds} seconds left, and I only counted {count} in the first minute. Anyone got a hunch?'],
+    vote: ["Time to vote. You've got {seconds} seconds to pick someone in the DM.", "Go and vote in the DM. You've got {seconds} seconds."],
+    voted: ['{voter} votes for {target}.', "{voter} reckons it's {target}.", '{voter} is going for {target}.'],
     votedNobody: ['{voter} votes for nobody.', "{voter} doesn't want to burn anyone today."],
-    changedVote: ['{voter} changes to {target}.', '{voter} changed their mind and now votes for {target}.'],
+    changedVote: ['{voter} switches to {target}.', '{voter} had a think and now votes for {target}.'],
     changedToNobody: ['{voter} changed their mind and now votes for nobody.'],
-    burnedVillage: ['{name} was burnt and they were a {role}. Not a wolf, sorry.', 'The village burnt {name} who was a {role}. Better luck tomorrow.'],
-    burnedWolf: ['{name} was burnt and they were a Werewolf. Well done!', 'The village burnt {name} who really was a Werewolf. Nice work.'],
-    nobodyBurned: ["You couldn't agree, so nobody was burnt today.", 'Nobody was burnt today.'],
-    removed: ["{name} missed two votes in a row, so they're out. They were a {role}.", '{name} seems to be away, so I took them out of the match. They were a {role}.'],
-    villageWins: ['All the wolves are dead, so the village wins. Congratulations!', 'The village wins. Well played, everyone!'],
-    wolvesWin: ['The wolves win. Well played, everyone!', 'The wolves win. They had you fooled this time.'],
-    abandoned: ['Everyone left, so nobody wins this one.']
+    burnedVillage: ['Ah, {name} was a {role}. Not a wolf after all.', 'You burnt {name} and they were a {role}, which is a shame.'],
+    burnedVillageAgain: ['Not a wolf this time either. {name} was a {role}.'],
+    burnedVillageFedUp: ["{name} was also a {role}. That's {count} innocent people now, so this is a tricky one."],
+    burnedWolf: ['{name} really was a Werewolf. Nice one!', 'You burnt {name} and got a Werewolf. Good work, everyone.'],
+    tie: ["It's a tie, so nobody gets burnt."],
+    tieAgain: ['Another tie, so nobody gets burnt.'],
+    choseNobody: ['You decided not to burn anyone today.'],
+    noVotes: ['Nobody voted, so nobody gets burnt today.'],
+    removed: ["{name} missed two votes in a row, so they're out. They were a {role}.", '{name} seems to be busy, so I took them out of the match. They were a {role}.'],
+    villageWins: ['All the wolves are gone, so the village wins. Nice one!', 'The village wins. Good game, everyone!'],
+    villageWinsClean: ["The village wins and you didn't burn a single innocent person. That was really good!"],
+    villageWinsAfterBurning: ['The village wins, even with {count} innocent people burnt along the way. Good game!'],
+    villageWinsAfterNoBurns: ['The village wins in the end, after {count} votes without a result. Good game!'],
+    wolvesWin: ['The wolves win. Good game, everyone!', 'The wolves win. They had you fooled this time.'],
+    wolvesWinHelped: ['The wolves win, with {count} innocent people burnt along the way. Good game!'],
+    wolvesWinHungry: ['The wolves win, even after {count} nights without a kill. Good game!'],
+    abandoned: ['Everyone stopped playing, so nobody wins this one.']
   },
-  eaten: ['Sorry, the wolves ate you last night. You can still watch how it goes.', 'You were eaten last night. Thanks for playing, and feel free to keep watching.'],
+  eaten: ['Sorry, the wolves ate you last night. Stick around and see how it ends.', 'You got eaten last night. You can still watch the rest.'],
   dms: {
     pack: 'The rest of your pack is {names}.',
-    wolfPicked: '{name} would like to eat {target}.',
-    wolvesSplit: 'Your pack could not agree, so I picked {target} for you.',
-    seerWolf: '{target} is a Werewolf.',
+    wolfPicked: '{name} wants to eat {target}.',
+    wolvesSplit: 'You all picked someone different, so I went with {target}.',
+    seerWolf: '{target} is a Werewolf!',
     seerOther: '{target} is a {role}.'
   },
   prompts: {
-    werewolf: 'Who would you like to eat tonight?',
-    seer: 'Who would you like to check tonight?',
-    doctor: 'Who would you like to protect tonight?',
-    vote: 'Who do you think should burn?',
-    protectedLastNight: 'You protected {name} last night, so please choose someone else.',
+    werewolf: 'Who do you want to eat?',
+    seer: 'Who do you want to check?',
+    doctor: 'Who do you want to protect?',
+    vote: 'Who do you want to burn?',
+    protectedLastNight: 'You protected {name} last night, so pick someone else.',
     nobody: 'Nobody'
   },
   lobby: {
-    open: 'A new game is open. Please tap Join, open my DM and press Start. You have 2 minutes, and we need {min} to {max} players.',
+    open: 'Who wants to play Werewolf? Tap Join, open my DM and press Start. You have 2 minutes, and we need {min} to {max} players.',
     join: 'Join',
-    joined: "You're in, thanks for joining. The match starts soon.",
-    openDm: "{name}, I can't send you a DM yet. Please press Start in my DM first, then try /newgame again.",
+    joined: "You're in. We're just waiting for the others.",
+    openDm: "{name}, I can't DM you yet. Press Start in my DM first, then try /newgame again.",
     openDmButton: 'Open DM',
     hosting: "You're hosting a game in {group}. Send /startgame there when enough people have joined.",
-    busy: 'There is already a game here. Please finish that one first.',
-    none: 'There is no game here yet. Send /newgame to open one.',
-    reminder: '{time} left to join. {count} in, and we need at least {min}. Send /extend if you need more time.',
-    reminderReady: '{time} left to join. {count} in, so the match will start soon.',
-    extended: 'Sure, you have 30 more seconds.',
-    hostChanged: '{name} is the host now.',
-    started: 'The room is closed and the match has started.',
+    busy: "There's already a game here, so let's finish that one first.",
+    none: 'No game here yet. Send /newgame to start one.',
+    reminder: '{time} left to join. {count} in, and we need at least {min}. Use /extend if you need more time.',
+    reminderReady: '{time} left to join. {count} in, so we start soon.',
+    extended: 'Sure, 30 more seconds.',
+    hostChanged: 'The host left, so {name} is the host now.',
+    started: "Too late to join this one, we've started.",
     closed: {
-      cancelled: "The match doesn't start, because the host cancelled it.",
-      'not-enough-players': "The match doesn't start. {count} joined and we need at least {min}. You can invite more people and send /newgame again.",
-      empty: "The match doesn't start, because everyone left."
+      cancelled: 'No match this time, the host called it off.',
+      'not-enough-players': 'No match this time. {count} joined and we need at least {min}. Bring a few friends and send /newgame again.',
+      empty: 'No match this time, everyone left.'
     }
   },
   errors: {
-    'wrong-phase': "Sorry, you can't do that right now.",
-    stale: 'Sorry, that round is already over.',
-    'already-joined': "You've already joined.",
+    'wrong-phase': "You can't do that right now.",
+    stale: "Too late, that round's over.",
+    'already-joined': "You're already in.",
     'not-joined': "You're not in this game.",
     'not-host': 'Only the host can do that.',
-    'not-enough-players': 'We need at least 4 players to start.',
-    'max-extended': "I can't add more time, because 5 minutes is the limit.",
-    'extended-too-soon': 'You just got 30 more seconds. Please wait a moment before asking again.',
-    dead: "You can't do that any more, because you're out of this match.",
-    'no-night-action': "Your role doesn't do anything at night.",
-    'invalid-target': "You can't choose that player.",
-    'same-protection': 'You protected them last night, so please choose someone else.'
+    'not-enough-players': 'We need at least 4 players.',
+    'max-extended': "5 minutes is the max, so I can't add more.",
+    'extended-too-soon': 'You just got 30 more seconds, so give it a moment.',
+    dead: "You're dead, so you can only watch now.",
+    'no-night-action': "You've got nothing to do at night, so sleep well.",
+    'invalid-target': "You can't pick that one.",
+    'same-protection': 'You protected them last night, so pick someone else.'
   },
   rules: [
-    'Every night the wolves eat someone. Every day the village votes to burn someone.',
+    'Every night the wolves eat someone. Every day the village burns someone.',
     '',
     "The Seer finds out one player's role every night.",
-    'The Doctor protects one player each night, but not the same one twice in a row.',
-    'Villagers have no special power, but they can talk and vote like everyone else.',
+    'The Doctor protects one player each night, never the same one twice in a row.',
+    "Villagers don't have a special power, but they can talk and vote like everyone else.",
     '',
     'The village wins when every wolf is dead. The wolves win when they are half of whoever is left.',
-    'Players who miss two votes in a row leave the match.'
+    "Miss two votes in a row and you're out."
   ].join('\n'),
   guide: {
-    menu: 'Which role would you like to know more about?',
+    menu: 'Which role do you want to know about?',
     back: 'Back to roles',
-    villagerAmount: 'Everyone without another role is a Villager.',
+    villagerAmount: "If you don't get another role, you're a Villager.",
     amounts: {
       always: 'Every match has {amount} {role}.',
       fromPlayers: 'A match needs at least {players} players to have a {role}.',
@@ -108,36 +123,36 @@ export const polite: Texts = {
     },
     roles: {
       villager: [
-        "You're on the village's team and you don't have a special power.",
-        "You don't do anything at night.",
+        "You're on the village's team and you don't have any powers.",
+        'You just sleep at night.',
         '',
-        "During the day you talk and vote. Pay attention to who accuses people without proof and who keeps defending the same person. When someone dies you find out their role, so it helps to go back and check what they said and who voted for them."
+        'During the day you talk and vote. Watch who accuses people without proof and who keeps defending the same person. When someone dies you find out their role, so scroll up and check what they said and who voted for them.'
       ].join('\n'),
       werewolf: [
-        "You're one of the wolves.",
-        'Every night you and the other wolves pick someone to eat.',
+        "You're one of the wolves. You eat people at night and act innocent during the day.",
+        'Every night you and the other wolves pick who gets eaten.',
         '',
-        "You know who the other wolves are. If you can't agree on who to eat, the player with the most picks is eaten, and a tie is decided at random. During the day, act like a villager so nobody suspects you. You win when half of the people left are wolves."
+        "You know who the other wolves are, so be careful not to give them away. If you pick different people, whoever got the most picks gets eaten, and if it's a tie I pick one at random. You win when half of the people left are wolves."
       ].join('\n'),
       seer: [
-        "You're on the village's team, and you can find out what everyone's role is.",
-        "Every night you pick one player, and in the morning I tell you their role.",
+        "You're on the village's team, and you can find out what everyone really is.",
+        'Every night you pick one player, and in the morning I tell you their role.',
         '',
-        "If you find a wolf, try to tell the others before you die. Your role is revealed when you die, so they will know you were telling the truth. If you say it too early, though, the wolves will probably eat you that night."
+        "If you find a wolf, tell the others before you die. Your role is revealed when you die, so they'll know you were telling the truth. Say it too early, though, and the wolves will probably eat you that night."
       ].join('\n'),
       doctor: [
-        "You're on the village's team, and you can keep people alive.",
+        "You're on the village's team and you keep people alive.",
         'Every night you pick one player. If the wolves go after them, nobody dies.',
         '',
-        "You can protect yourself, but not the same player two nights in a row. Try to guess who the wolves want to eat. It's often someone who is close to finding them."
+        "You can protect yourself, but not the same player two nights in a row. Try to guess who the wolves are after. It's often the one who's close to finding them."
       ].join('\n')
     }
   },
   settings: {
-    current: "I'm polite in this group and I speak English. An admin can change that when there's no game running.",
-    rude: 'Rude',
+    current: "I'm being nice in this group and I speak English. An admin can change that when there's no game running.",
+    rude: 'Funny rude',
     polite: 'Polite',
-    adminOnly: 'Only an admin of this group can change this.',
-    locked: 'Please finish the current game first, then you can change this.'
+    adminOnly: 'Only admins can change this.',
+    locked: 'Finish the game first, then you can change it.'
   }
 }

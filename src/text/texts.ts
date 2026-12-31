@@ -21,25 +21,52 @@ export interface Voice {
 /** Several versions of one line. The bot picks one at random. */
 type Versions = readonly [string, ...string[]]
 
+/** Which one fits is decided in narrate.ts. A line must be true every time its key is used, so it never guesses who was talking or who was quiet. */
 type LineKey =
   | 'started'
   | 'night'
   | 'killed'
   | 'saved'
+  /** The Doctor saved someone, and it is not the first night without a kill. */
+  | 'savedAgain'
   | 'nobodyKilled'
+  /** Extra versions of `nobodyKilled` for when nobody has died yet. */
+  | 'everyoneAlive'
+  /** The wolves forgot to pick, and not for the first time. */
+  | 'nobodyKilledAgain'
   | 'discussion'
   | 'warning'
+  /** Hardly any messages in the first minute of the discussion. */
+  | 'quiet'
   | 'vote'
   | 'voted'
   | 'votedNobody'
   | 'changedVote'
   | 'changedToNobody'
   | 'burnedVillage'
+  /** The second innocent player. */
+  | 'burnedVillageAgain'
+  /** The third innocent player and later. */
+  | 'burnedVillageFedUp'
   | 'burnedWolf'
-  | 'nobodyBurned'
+  | 'tie'
+  | 'tieAgain'
+  /** "Nobody" got the most votes. */
+  | 'choseNobody'
+  | 'noVotes'
   | 'removed'
   | 'villageWins'
+  /** Every wolf was burned, and no innocent player was. */
+  | 'villageWinsClean'
+  /** Burned {count} innocent players first, at least 2. */
+  | 'villageWinsAfterBurning'
+  /** Burned nobody in {count} votes, at least 2. */
+  | 'villageWinsAfterNoBurns'
   | 'wolvesWin'
+  /** The village burned {count} innocent players, at least 2. */
+  | 'wolvesWinHelped'
+  /** Nobody died in {count} nights, at least 2. */
+  | 'wolvesWinHungry'
   | 'abandoned'
 
 type CloseReason = Extract<GameEvent, { type: 'closed' }>['reason']
@@ -47,9 +74,11 @@ type CloseReason = Extract<GameEvent, { type: 'closed' }>['reason']
 /** Everything the bot says in a group and its games, in one language and tone. */
 export interface Texts {
   /** Small words the code puts together itself. */
-  words: Record<'and' | 'seconds' | 'minute' | 'minutes', string>
+  words: Record<'and' | 'seconds' | 'minute' | 'minutes' | 'message' | 'messages', string>
   roleIntro: Record<Role, string>
   lines: Record<LineKey, Versions>
+  /** Names who voted first for an innocent player. Only the rude tone does that. */
+  blame?: Versions
   /** Sent to the victim only. */
   eaten: Versions
   dms: Record<'pack' | 'wolfPicked' | 'wolvesSplit' | 'seerWolf' | 'seerOther', string>
