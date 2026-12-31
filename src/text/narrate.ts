@@ -63,6 +63,13 @@ export function rollCall({ players }: GameState): string {
 /** Example: "Arkan, Bryan and Citra". */
 export const listNames = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 
+/** Example: "2 minutes" or "30 seconds". */
+export function timeText(ms: number): string {
+  const seconds = ms / 1000
+  if (seconds < 60) return `${seconds} seconds`
+  return seconds === 60 ? '1 minute' : `${seconds / 60} minutes`
+}
+
 export const warningText = (seconds: number, rng: Rng) => fill(pick(lines.warning, rng), { seconds })
 
 export function fill(template: string, values: Record<string, string | number>): string {

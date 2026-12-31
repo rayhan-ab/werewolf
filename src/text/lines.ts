@@ -58,7 +58,7 @@ export const prompts = {
 } as const
 
 export const lobbyLines = {
-  open: 'New game. Tap Join, open my DM and press Start. {min} to {max} players.',
+  open: 'New game. Tap Join, open my DM and press Start. You have 2 minutes, and I need {min} to {max} players.',
   join: 'Join',
   joined: "You're in. Now wait for the other idiots.",
   openDm: '{name}, I can\'t DM you yet. Press Start in my DM first, then try /newgame again.',
@@ -66,6 +66,8 @@ export const lobbyLines = {
   hosting: "You're hosting a game in {group}. Use /startgame there when enough people show up.",
   busy: "There's already a game here. Finish that rubbish first.",
   none: 'No game here. Someone type /newgame.',
+  reminder: '{time} left to join. {count} in, and I need at least {min}. Use /extend if your friends are slow.',
+  reminderReady: '{time} left to join. {count} in, so the match is going to happen.',
   extended: 'Fine, 30 more seconds. Hurry the hell up.',
   hostChanged: '{name} is the host now. Our condolences.',
   started: 'Doors closed. The game is on.',

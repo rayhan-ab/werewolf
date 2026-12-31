@@ -63,11 +63,38 @@ describe('lobby', () => {
 
   it('closes when the countdown ends without enough players, and can open again', async () => {
     await chat.say('1', '/newgame')
-    await chat.nextWake()
+    await chat.skipPhase()
     expect(chat.group[0]!.text).toContain(lobbyLines.closed['not-enough-players'])
     expect(chat.group[0]!.buttons).toEqual([])
     await chat.say('1', '/newgame')
     expect(chat.state()).toMatchObject({ matchId: 2, game: { phase: 'lobby' } })
+  })
+
+  it('reminds at 1 minute, 30 and 15 seconds, then deletes that', async () => {
+    await chat.say('1', '/newgame')
+    for (const [time, text] of [[60_000, '1 minute left'], [90_000, '30 seconds left'], [105_000, '15 seconds left']] as const) {
+      await chat.nextWake()
+      expect(chat.time).toBe(time)
+      expect(chat.group.at(-1)!.text).toContain(`${text} to join. 1 in, and I need at least 4.`)
+    }
+    await chat.nextWake()
+    expect(chat.group.map(m => m.text)).toEqual([expect.stringContaining('New game')])
+  })
+
+  it('reminds again after more time, starting at 2 minutes', async () => {
+    await chat.say('1', '/newgame')
+    await chat.say('1', '/extend')
+    await chat.nextWake()
+    expect(chat.time).toBe(30_000)
+    expect(chat.group.at(-1)!.text).toContain('2 minutes left')
+  })
+
+  it('deletes the reminders when the match starts', async () => {
+    await chat.say('1', '/newgame')
+    await chat.nextWake()
+    for (const id of ['2', '3', '4']) await chat.join(id)
+    await chat.skipPhase()
+    expect(chat.group.map(m => m.text).join()).not.toContain('left to join')
   })
 
   it('tells people when a command does not apply', async () => {
@@ -177,6 +204,7 @@ describe('discussion', () => {
     }
     await chat.nextWake()
     expect(chat.state().game!.phase).toBe('vote')
+    expect(chat.group.some(m => /^(30|15) seconds/.test(m.text))).toBe(false)
   })
 
   it('sends one warning, not two, after waking up late', async () => {

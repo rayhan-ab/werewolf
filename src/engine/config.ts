@@ -12,8 +12,11 @@ export const LOBBY_MAX_MS = 300 * SECOND
 export const NIGHT_MS = 45 * SECOND
 export const DISCUSSION_MS = 90 * SECOND
 export const VOTE_MS = 45 * SECOND
-/** Time left in a discussion when the players get a warning. */
-export const WARNINGS_MS = [30 * SECOND, 15 * SECOND]
+/** Time left in a phase when the group gets a reminder. */
+export const REMINDERS_MS = {
+  lobby: [120 * SECOND, 60 * SECOND, 30 * SECOND, 15 * SECOND],
+  discussion: [30 * SECOND, 15 * SECOND]
+}
 
 export function rolesFor(count: number): Role[] {
   if (count < MIN_PLAYERS || count > MAX_PLAYERS) throw new RangeError(`No role split for ${count} players`)

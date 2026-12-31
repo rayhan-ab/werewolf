@@ -11,6 +11,7 @@ interface Sent {
   text: string
   buttons: Button[]
   replyTo?: number
+  removed?: boolean
 }
 
 /** A Telegram group in memory: records every message, and lets a test press buttons and move the clock. */
@@ -68,7 +69,7 @@ export class FakeChat {
   }
 
   get group() {
-    return this.messages.filter(m => m.chatId === GROUP)
+    return this.messages.filter(m => m.chatId === GROUP && !m.removed)
   }
 
   dms(userId: string) {
@@ -96,6 +97,12 @@ export class FakeChat {
         if (this.messages[messageId]?.chatId !== chatId) throw new Error('Edited a message from another chat')
         this.messages[messageId] = { chatId, text, buttons }
         this.edits++
+      },
+      remove: async (chatId, messageIds) => {
+        for (const id of messageIds) {
+          if (this.messages[id]?.chatId !== chatId) throw new Error('Removed a message from another chat')
+          this.messages[id].removed = true
+        }
       },
       toast: async (_, text) => void this.toasts.push(text)
     }

@@ -52,6 +52,9 @@ export function telegramApi(token: string, baseUrl = 'https://api.telegram.org')
     async edit(chatId, messageId, text, buttons) {
       await attempt('editMessageText', { chat_id: chatId, message_id: messageId, text, reply_markup: keyboard(buttons) }, false)
     },
+    async remove(chatId, messageIds) {
+      await attempt('deleteMessages', { chat_id: chatId, message_ids: messageIds }, false)
+    },
     async toast(callbackId, text) {
       await attempt('answerCallbackQuery', { callback_query_id: callbackId, text }, false)
     }

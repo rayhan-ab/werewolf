@@ -1,8 +1,8 @@
-import { MAX_PLAYERS, MIN_PLAYERS, WARNINGS_MS } from '../engine/config'
+import { MAX_PLAYERS, MIN_PLAYERS, REMINDERS_MS } from '../engine/config'
 import { applyAction, createGame, expirePhase, targetsFor } from '../engine/game'
 import type { GameEvent, GameState, Rng, Step } from '../engine/types'
 import { errorLines, lobbyLines, prompts } from '../text/lines'
-import { fill, narrate, rollCall, warningText } from '../text/narrate'
+import { fill, narrate, rollCall, timeText, warningText } from '../text/narrate'
 import { joinLink, pickData, type RoomRequest } from './route'
 import type { Button, Telegram, User } from './types'
 
@@ -29,8 +29,10 @@ export interface RoomData {
   matchId: number
   game: GameState | null
   board: Board | null
-  /** How many of the current discussion's warnings are behind us. */
-  warnings: number
+  /** How many of the current phase's reminders are behind us. */
+  reminded: number
+  /** Messages about the time left. They are deleted once the phase is over. */
+  reminderIds: number[]
 }
 
 export interface RoomStore {
@@ -55,7 +57,7 @@ export interface RoomOptions {
 export class Room {
   private queue: Promise<unknown> = Promise.resolve()
   private loaded = false
-  private data: RoomData = { matchId: 0, game: null, board: null, warnings: 0 }
+  private data: RoomData = { matchId: 0, game: null, board: null, reminded: 0, reminderIds: [] }
 
   constructor(private readonly options: RoomOptions) {}
 
@@ -74,7 +76,7 @@ export class Room {
       const now = this.options.now()
       if (game.deadline !== null && now >= game.deadline) await this.advance(expirePhase(game, game.phaseId, now, this.options.rng))
       else {
-        await this.warn()
+        await this.remind()
         await this.refreshBoard()
       }
     })
@@ -83,7 +85,7 @@ export class Room {
   /** Runs one request at a time, so messages stay in order and two taps cannot overwrite each other. */
   private inOrder(task: () => Promise<void>): Promise<void> {
     const run = this.queue.then(async () => {
-      if (!this.loaded) this.data = (await this.options.store.load()) ?? this.data
+      if (!this.loaded) this.data = { ...this.data, ...(await this.options.store.load()) }
       this.loaded = true
       await task()
       await this.persist()
@@ -95,30 +97,58 @@ export class Room {
   private async persist() {
     const { game, board } = this.data
     await this.options.store.save(this.data)
-    const times = [game?.deadline, this.nextWarningAt(), board?.dirty ? board.editedAt + BOARD_EDIT_MS : null].filter(time => time != null)
+    const times = [game?.deadline, this.nextReminderAt(), board?.dirty ? board.editedAt + BOARD_EDIT_MS : null].filter(time => time != null)
     await this.options.store.wakeAt(times.length ? Math.min(...times) : null)
   }
 
-  private nextWarningAt(): number | null {
-    const { game, warnings } = this.data
-    const left = WARNINGS_MS[warnings]
-    return game?.phase === 'discussion' && game.deadline !== null && left !== undefined ? game.deadline - left : null
+  private reminderTimes(): number[] {
+    const phase = this.data.game?.phase
+    return phase === 'lobby' || phase === 'discussion' ? REMINDERS_MS[phase] : []
   }
 
-  /** After a late wake-up only the newest warning is sent, never two at once. */
-  private async warn() {
+  /** Skips the reminders that make no sense any more, for example "2 minutes" right as a 2-minute countdown begins. */
+  private scheduleReminders() {
+    const left = (this.data.game?.deadline ?? 0) - this.options.now()
+    this.data.reminded = this.reminderTimes().filter(time => time >= left).length
+  }
+
+  private nextReminderAt(): number | null {
+    const time = this.reminderTimes()[this.data.reminded]
+    return time === undefined ? null : this.data.game!.deadline! - time
+  }
+
+  /** After a late wake-up only the newest reminder is sent, never two at once. */
+  private async remind() {
     const { now, rng } = this.options
     let left: number | undefined
-    for (let at = this.nextWarningAt(); at !== null && at <= now(); at = this.nextWarningAt()) left = WARNINGS_MS[this.data.warnings++]
-    if (left === undefined) return
+    for (let at = this.nextReminderAt(); at !== null && at <= now(); at = this.nextReminderAt()) left = this.reminderTimes()[this.data.reminded++]
+    const { game } = this.data
+    if (left === undefined || !game) return
     await this.persist()
-    await this.sayInGroup(warningText(left / 1000, rng))
+
+    if (game.phase !== 'lobby') return this.sayUntilPhaseEnds(warningText(left / 1000, rng))
+    const count = game.players.length
+    const line = count < MIN_PLAYERS ? lobbyLines.reminder : lobbyLines.reminderReady
+    await this.sayUntilPhaseEnds(fill(line, { time: timeText(left), count, min: MIN_PLAYERS }))
+  }
+
+  private async sayUntilPhaseEnds(text: string) {
+    const id = await this.sayInGroup(text)
+    if (id !== null) this.data.reminderIds.push(id)
+  }
+
+  private async clearReminders() {
+    const { reminderIds } = this.data
+    if (!reminderIds.length) return
+    this.data.reminderIds = []
+    await this.options.telegram.remove(this.options.chatId, reminderIds)
   }
 
   /** Saved before any message goes out, so a crash never repeats a step. */
   private async keep(state: GameState) {
-    if (state.phaseId !== this.data.game?.phaseId) this.data.warnings = 0
+    const reschedule = state.phaseId !== this.data.game?.phaseId || state.deadline !== this.data.game.deadline
     this.data.game = state
+    if (reschedule) this.scheduleReminders()
     await this.persist()
   }
 
@@ -126,7 +156,7 @@ export class Room {
     const { rng, now, ownerId } = this.options
     if (command === 'newgame') return this.newGame(user, chatTitle)
     if (command === 'fill' && user.id !== ownerId) return
-    if (!this.data.game) return this.sayInGroup(lobbyLines.none)
+    if (!this.data.game) return void (await this.sayInGroup(lobbyLines.none))
     if (command === 'fill') return this.addFakePlayers(Number(argument) || MIN_PLAYERS - this.data.game.players.length)
 
     const type = command === 'startgame' ? 'start' : command
@@ -137,7 +167,7 @@ export class Room {
 
   private async newGame(host: User, chatTitle: string) {
     const { chatId, botUsername, telegram, now } = this.options
-    if (this.data.game && this.data.game.phase !== 'ended') return this.sayInGroup(lobbyLines.busy)
+    if (this.data.game && this.data.game.phase !== 'ended') return void (await this.sayInGroup(lobbyLines.busy))
 
     // The host plays too, so the bot must be able to DM them before the room opens.
     if ((await telegram.send(host.id, fill(lobbyLines.hosting, { group: chatTitle }))) === null) {
@@ -147,7 +177,8 @@ export class Room {
       return
     }
 
-    this.data = { matchId: this.data.matchId + 1, game: createGame(host, now()), board: null, warnings: 0 }
+    this.data = { matchId: this.data.matchId + 1, game: createGame(host, now()), board: null, reminded: 0, reminderIds: [] }
+    this.scheduleReminders()
     await this.persist()
     await this.openBoard('lobby', fill(lobbyLines.open, { min: MIN_PLAYERS, max: MAX_PLAYERS }))
   }
@@ -195,8 +226,10 @@ export class Room {
   private async advance(step: Step) {
     if (step.error) return
     const { state, events } = step
+    const phaseEnds = state.phaseId !== this.data.game?.phaseId
     this.updateBoard(step)
     await this.keep(state)
+    if (phaseEnds) await this.clearReminders()
 
     const closed = events.find(e => e.type === 'closed')
     if (closed) {
@@ -230,7 +263,7 @@ export class Room {
         if (message.to === 'group') (OPENS_PHASE.has(event.type) ? next : results).push(message.text)
         else if (!isFake(message.playerId)) dms.push(telegram.send(message.playerId, message.text))
       }
-      if (event.type === 'extended') results.push(lobbyLines.extended)
+      if (event.type === 'extended') await this.sayUntilPhaseEnds(lobbyLines.extended)
       if (event.type === 'host-changed') results.push(fill(lobbyLines.hostChanged, { name: nameOf(state, event.playerId) }))
     }
     // The final results already list everyone.
@@ -333,8 +366,8 @@ export class Room {
     return kind === 'lobby' ? [{ text: lobbyLines.join, url: joinLink(botUsername, chatId) }] : undefined
   }
 
-  private async sayInGroup(text: string, replyTo?: number) {
-    await this.options.telegram.send(this.options.chatId, text, undefined, replyTo)
+  private async sayInGroup(text: string, replyTo?: number): Promise<number | null> {
+    return this.options.telegram.send(this.options.chatId, text, undefined, replyTo)
   }
 }
 
