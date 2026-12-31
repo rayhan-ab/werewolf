@@ -1,5 +1,5 @@
 import { MAX_PLAYERS, MIN_PLAYERS, REMINDERS_MS } from '../engine/config'
-import { applyAction, createGame, expirePhase, targetsFor } from '../engine/game'
+import { applyAction, createGame, expirePhase, newTally, targetsFor } from '../engine/game'
 import type { GameEvent, GameState, Rng, Step } from '../engine/types'
 import { fill, narrate, rollCall, timeText, warningText } from '../text/narrate'
 import { tag } from '../text/tag'
@@ -435,6 +435,8 @@ export class Room {
 /** Groups that chose a tone before languages existed have it saved on its own. */
 const upgrade = (data: RoomData & { tone?: Voice['tone'] }): RoomData => {
   const { tone, ...rest } = data
+  // A match that was going on when these were added starts counting from here.
+  if (rest.game) rest.game = { ...rest.game, voteOrder: rest.game.voteOrder ?? [], tally: rest.game.tally ?? newTally() }
   return tone ? { ...rest, voice: { ...rest.voice, tone } } : rest
 }
 

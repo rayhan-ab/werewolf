@@ -248,6 +248,15 @@ describe('discussion', () => {
     expect(chat.group.some(m => /^(30|15) seconds/.test(m.text))).toBe(false)
   })
 
+  it('continues a match that was saved before mistakes were counted', async () => {
+    await startFour()
+    const old = chat.state()
+    const { tally, voteOrder, ...game } = old.game!
+    chat.saveRaw({ ...old, game })
+    await playToTheEnd()
+    expect(chat.state().game).toBeNull()
+  })
+
   it('sends one warning, not two, after waking up late', async () => {
     await startFour()
     await chat.skipPhase()

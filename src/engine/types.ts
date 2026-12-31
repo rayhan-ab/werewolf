@@ -28,6 +28,21 @@ export interface GameState {
   /** Doctor id mapped to the player they protected last night. */
   lastProtected: Record<string, string>
   doctorSaves: string[]
+  /** Who voted, in the order of their current vote. */
+  voteOrder: string[]
+  tally: Tally
+}
+
+/** What went wrong so far in a match. The bot only complains about things it has counted. */
+export interface Tally {
+  innocentsBurned: number
+  ties: number
+  /** Votes where nobody was burned, ties included. */
+  votesWithoutBurn: number
+  /** Nights when no wolf picked anyone. */
+  nightsForgotten: number
+  /** Nights when nobody died, saves by a Doctor included. */
+  nightsWithoutKill: number
 }
 
 export type Action =
@@ -79,8 +94,8 @@ export type GameEvent =
   | { type: 'discussion' }
   | { type: 'vote' }
   | { type: 'voted'; playerId: string; targetId: string | null; changed: boolean }
-  | { type: 'burned'; playerId: string; role: Role }
-  | { type: 'nobody-burned' }
+  | { type: 'burned'; playerId: string; role: Role; firstVoterId: string }
+  | { type: 'nobody-burned'; reason: 'tie' | 'chosen' | 'no-votes' }
   | { type: 'removed'; playerId: string; role: Role }
   | { type: 'ended'; winner: Team | null; results: PlayerResult[] }
 

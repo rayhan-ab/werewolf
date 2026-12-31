@@ -12,9 +12,11 @@ import {
   rolesFor,
   VOTE_MS
 } from './config'
-import type { Action, ErrorCode, GameEvent, GameState, Phase, Player, Rng, Step, Team } from './types'
+import type { Action, ErrorCode, GameEvent, GameState, Phase, Player, Rng, Step, Tally, Team } from './types'
 
 const newPlayer = (id: string, name: string): Player => ({ id, name, role: null, alive: true, missedVotes: 0, removed: false })
+
+export const newTally = (): Tally => ({ innocentsBurned: 0, ties: 0, votesWithoutBurn: 0, nightsForgotten: 0, nightsWithoutKill: 0 })
 
 export function createGame(host: { id: string; name: string }, now: number): GameState {
   return {
@@ -28,7 +30,9 @@ export function createGame(host: { id: string; name: string }, now: number): Gam
     deadline: now + LOBBY_MS,
     picks: {},
     lastProtected: {},
-    doctorSaves: []
+    doctorSaves: [],
+    voteOrder: [],
+    tally: newTally()
   }
 }
 
@@ -157,6 +161,7 @@ function pick(
   state.picks[player.id] = targetId
 
   if (state.phase === 'vote') {
+    if (before !== targetId) state.voteOrder = [...state.voteOrder.filter(id => id !== player.id), player.id]
     if (before !== targetId) events.push({ type: 'voted', playerId: player.id, targetId, changed: before !== undefined })
     if (state.players.every(p => !p.alive || p.id in state.picks)) resolveVote(state, events, now)
     return
@@ -177,6 +182,7 @@ function enter(state: GameState, phase: Phase, deadline: number | null) {
   state.phaseId += 1
   state.deadline = deadline
   state.picks = {}
+  state.voteOrder = []
 }
 
 function close(state: GameState, events: GameEvent[], reason: Extract<GameEvent, { type: 'closed' }>['reason']) {
@@ -231,6 +237,8 @@ function resolveNight(state: GameState, events: GameEvent[], now: number, rng: R
   }
 
   if (targetId === null || savers.length) {
+    state.tally.nightsWithoutKill++
+    if (targetId === null) state.tally.nightsForgotten++
     for (const doctor of savers) if (!state.doctorSaves.includes(doctor.id)) state.doctorSaves.push(doctor.id)
     events.push({ type: 'nobody-killed', saved: savers.length > 0 })
   } else {
@@ -252,11 +260,16 @@ function resolveVote(state: GameState, events: GameEvent[], now: number) {
   const burnedId = top.length === 1 ? top[0]! : null
 
   if (burnedId === null) {
-    events.push({ type: 'nobody-burned' })
+    const reason = !votes.length ? 'no-votes' : top.length === 1 ? 'chosen' : 'tie'
+    state.tally.votesWithoutBurn++
+    if (reason === 'tie') state.tally.ties++
+    events.push({ type: 'nobody-burned', reason })
   } else {
     const burned = living.find(p => p.id === burnedId)!
     burned.alive = false
-    events.push({ type: 'burned', playerId: burned.id, role: burned.role! })
+    if (burned.role !== 'werewolf') state.tally.innocentsBurned++
+    const firstVoterId = state.voteOrder.find(id => state.picks[id] === burnedId)!
+    events.push({ type: 'burned', playerId: burned.id, role: burned.role!, firstVoterId })
   }
 
   for (const player of living) {
