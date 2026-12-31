@@ -248,6 +248,34 @@ describe('discussion', () => {
     expect(chat.group.some(m => /^(30|15) seconds/.test(m.text))).toBe(false)
   })
 
+  it.each([
+    [0, /0 messages/],
+    [1, /1 message /],
+    [3, /3 messages/],
+    [4, null]
+  ])('after %i messages in the first minute, only complains when it was quiet', async (count, complaint) => {
+    await startFour()
+    await chat.skipPhase()
+    chat.chatter(count)
+    await chat.nextWake()
+    // Messages after the first minute, and the bot's own, do not count.
+    chat.chatter(10)
+    await chat.nextWake()
+    const warning = chat.group.at(-1)!.text
+    if (complaint) expect(warning).toMatch(complaint)
+    else expect(warning).not.toMatch(/first minute/)
+  })
+
+  it('does not count its own answers as talk', async () => {
+    await startFour()
+    await chat.skipPhase()
+    await chat.say('1', '/rules')
+    chat.chatter(2)
+    await chat.nextWake()
+    await chat.nextWake()
+    expect(chat.group.at(-1)!.text).toMatch(/[23] messages/)
+  })
+
   it('continues a match that was saved before mistakes were counted', async () => {
     await startFour()
     const old = chat.state()

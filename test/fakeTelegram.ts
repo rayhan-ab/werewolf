@@ -3,7 +3,7 @@ import { type RoomRequest, route } from '../src/telegram/route'
 import type { Button, Telegram } from '../src/telegram/types'
 import { toHtml, toPlain } from '../src/text/tag'
 
-export const GROUP = '-100123'
+export const GROUP = '-1001234567890'
 export const BOT = 'TestWolfBot'
 export const OWNER = '1'
 
@@ -80,6 +80,11 @@ export class FakeChat {
     this.time = Math.max(this.time, this.wakeTime)
     this.wakeTime = null
     await this.room.wake()
+  }
+
+  /** Messages between players, which the bot never receives. */
+  chatter(count: number) {
+    for (let i = 0; i < count; i++) this.messages.push(read(GROUP, 'hello', []))
   }
 
   /** Lets time run until the current phase is over. */

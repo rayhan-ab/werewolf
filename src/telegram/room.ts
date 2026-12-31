@@ -1,7 +1,7 @@
 import { MAX_PLAYERS, MIN_PLAYERS, REMINDERS_MS } from '../engine/config'
 import { applyAction, createGame, expirePhase, newTally, targetsFor } from '../engine/game'
 import type { GameEvent, GameState, Rng, Step } from '../engine/types'
-import { fill, narrate, rollCall, timeText, warningText } from '../text/narrate'
+import { fill, narrate, quietText, rollCall, timeText, warningText } from '../text/narrate'
 import { tag } from '../text/tag'
 import { DEFAULT_VOICE, languageNames, LANGUAGES, type Texts, textsFor, TONES, type Voice } from '../text/texts'
 import { guide } from './guide'
@@ -13,6 +13,8 @@ const VOTE_GAP_MS = 4000
 const BOARD_EDIT_MS = 4000
 /** The same answer is not repeated within this time, so spamming a command cannot use up the message limit. */
 const SAME_ANSWER_MS = 10_000
+/** A discussion with this many messages or fewer in its first minute is quiet. */
+const QUIET_MESSAGES = 3
 const FAKE_NAMES = ['Arkan', 'Bryan', 'Citra', 'Daffa', 'Fathir', 'Gavin', 'Keisha', 'Nayla', 'Raka', 'Salsa', 'Vania', 'Zahra']
 
 /** These get a group message of their own. */
@@ -38,6 +40,8 @@ export interface RoomData {
   reminded: number
   /** Messages about the time left. They are deleted once the phase is over. */
   reminderIds: number[]
+  /** Counts the messages in a discussion. The bot cannot read them, but in a supergroup every message raises the id by one. */
+  talk?: { startId: number; ownMessages: number; count: number | null } | null
 }
 
 export interface RoomStore {
@@ -139,7 +143,15 @@ export class Room {
     if (left === undefined || !game) return
     await this.persist()
 
-    if (game.phase !== 'lobby') return this.sayUntilPhaseEnds(warningText(left / 1000, this.texts, rng))
+    if (game.phase !== 'lobby') {
+      const count = this.data.talk?.count ?? null
+      const quiet = count !== null && count <= QUIET_MESSAGES
+      const id = await this.sayUntilPhaseEnds(quiet ? quietText(left / 1000, count, this.texts, rng) : warningText(left / 1000, this.texts, rng))
+      const { talk } = this.data
+      // The first warning comes after a minute. Its own id shows how many messages came before it.
+      if (talk && talk.count === null && id !== null && left === REMINDERS_MS.discussion[0]) talk.count = id - talk.startId - talk.ownMessages
+      return
+    }
     const count = game.players.length
     const line = count < MIN_PLAYERS ? this.texts.lobby.reminder : this.texts.lobby.reminderReady
     await this.sayUntilPhaseEnds(fill(line, { time: timeText(left, this.texts), count, min: MIN_PLAYERS }))
@@ -148,6 +160,7 @@ export class Room {
   private async sayUntilPhaseEnds(text: string) {
     const id = await this.sayInGroup(text)
     if (id !== null) this.data.reminderIds.push(id)
+    return id
   }
 
   private async clearReminders() {
@@ -330,7 +343,10 @@ export class Room {
 
     // Two messages, so a death is not buried under the next phase.
     if (results.length) await this.sayInGroup(results.join('\n\n'))
-    if (next.length) await this.sayInGroup(next.join('\n\n'))
+    if (!next.length) return
+    const id = await this.sayInGroup(next.join('\n\n'))
+    const counts = state.phase === 'discussion' && id !== null && isSupergroup(this.options.chatId)
+    this.data.talk = counts ? { startId: id, ownMessages: 0, count: null } : null
   }
 
   /** Each vote is a new message, so the talk can react to it. */
@@ -424,11 +440,13 @@ export class Room {
     const now = this.options.now()
     if (text === this.lastAnswer.text && now < this.lastAnswer.at + SAME_ANSWER_MS) return
     this.lastAnswer = { text, at: now }
-    await this.options.telegram.send(this.options.chatId, text, buttons)
+    await this.sayInGroup(text, buttons)
   }
 
-  private async sayInGroup(text: string): Promise<number | null> {
-    return this.options.telegram.send(this.options.chatId, text)
+  private async sayInGroup(text: string, buttons?: Button[]): Promise<number | null> {
+    const id = await this.options.telegram.send(this.options.chatId, text, buttons)
+    if (this.data.talk && id !== null) this.data.talk.ownMessages++
+    return id
   }
 }
 
@@ -439,6 +457,9 @@ const upgrade = (data: RoomData & { tone?: Voice['tone'] }): RoomData => {
   if (rest.game) rest.game = { ...rest.game, voteOrder: rest.game.voteOrder ?? [], tally: rest.game.tally ?? newTally() }
   return tone ? { ...rest, voice: { ...rest.voice, tone } } : rest
 }
+
+/** In a basic group the ids are shared with the bot's other chats, so they count nothing useful. */
+const isSupergroup = (chatId: string) => Number(chatId) < -1_000_000_000_000
 
 const nameOf = (state: GameState, id: string) => state.players.find(p => p.id === id)?.name ?? 'Someone'
 const fakeId = (name: string) => `fake_${name}`
