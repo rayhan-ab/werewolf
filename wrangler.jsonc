@@ -3,6 +3,7 @@
   "name": "werewolf",
   "main": "src/worker.ts",
   "compatibility_date": "2026-12-01",
+  "vars": { "TELEGRAM_BOT_USERNAME": "chaoticwerewolfbot" },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GroupRoom" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GroupRoom"] }],
   "observability": { "enabled": true }

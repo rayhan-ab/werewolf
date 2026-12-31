@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "connect": "tsx --network-family-autoselection-attempt-timeout=5000 --env-file=.env scripts/connect-telegram.ts",
+    "deploy": "wrangler deploy",
     "simulate": "tsx scripts/simulate.ts",
     "smoke": "tsx scripts/smoke.ts",
     "test": "vitest run",
